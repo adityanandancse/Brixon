@@ -1,0 +1,24 @@
+# Copy this file to .dev.vars and fill in real values.
+# .dev.vars is loaded automatically by `wrangler dev` and must NOT be committed.
+
+# Supabase — needed to read brixon_notify_subscriptions and brixon_buyers.
+SUPABASE_URL=https://mhprhsqgnelprfqfehvy.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=paste_service_role_key_here
+
+# Shared HMAC secret used to verify database trigger calls.
+# MUST match the value stored in Supabase vault as `notify_worker_key`.
+# Generate with: openssl rand -hex 32   or   [System.Web.Security.Membership]::GeneratePassword(48,0)
+# 48+ characters. Never share, never commit.
+WORKER_SECRET=paste_48_char_random_secret_here
+
+# Resend API key for sending back-in-stock emails.
+# Different key from the Supabase SMTP key — create a separate Resend key
+# for this Worker, scoped to sending only.
+RESEND_API_KEY=paste_resend_api_key_here
+
+# Sender identity for emails.
+RESEND_FROM_EMAIL=noreply@app.brixonitaly.com
+RESEND_FROM_NAME=Brixon
+
+# App URL used in email CTA links.
+APP_URL=http://localhost:3000
