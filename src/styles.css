@@ -1,82 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
-@theme inline {
+@import "@fontsource-variable/fraunces";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+@theme {
   --color-paper: #EEEAE0;
   --color-cloth: #FBFAF6;
-  --color-cloth-2: #FFFFFF;
-  --color-selvedge: #E0DACB;
-  --color-selvedge-2: #EBE6D9;
-
   --color-ink: #1B1A17;
   --color-ink-soft: #54514A;
   --color-thread: #9A9183;
-
+  --color-selvedge: #E0DACB;
   --color-indigo: #2C3C63;
   --color-indigo-ink: #1E2B49;
   --color-indigo-wash: #E7EAF2;
-
   --color-avail: #4E7A5C;
   --color-low: #B07A34;
   --color-out: #A8503E;
 
-  --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
-  --font-serif: "Fraunces", Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  --radius: 14px;
-  --radius-sm: 10px;
-  --radius-lg: 18px;
-}
-
-@layer base {
-  html, body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-    line-height: 1.45;
-    margin: 0;
-    min-height: 100vh;
-  }
-  input, button, textarea, select { font-family: inherit; }
-  input[type="number"]::-webkit-inner-spin-button,
-  input[type="number"]::-webkit-outer-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-  }
-  input[type="number"] { -moz-appearance: textfield; }
-}
-
-@layer utilities {
-  .mono {
-    font-family: var(--font-mono);
-    font-feature-settings: "tnum" 1;
-  }
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--color-thread);
-  }
-  .weave-twill {
-    background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.10) 0 2px, transparent 2px 5px);
-  }
-  .weave-ox {
-    background-image:
-      repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 4px);
-  }
-  .weave-herr {
-    background-image:
-      repeating-linear-gradient(60deg, rgba(255,255,255,.12) 0 2px, transparent 2px 4px),
-      repeating-linear-gradient(-60deg, rgba(0,0,0,.06) 0 2px, transparent 2px 4px);
-  }
-  .c-indigo   { background-color: #34487a; }
-  .c-ecru     { background-color: #d9cfb6; }
-  .c-sage     { background-color: #9aa888; }
-  .c-charcoal { background-color: #3a3a3c; }
-  .c-stone    { background-color: #b4ac9d; }
-  .c-sky      { background-color: #9fb6c9; }
+  --font-fraunces: "Fraunces Variable", serif;
+  --font-grotesk: "Schibsted Grotesk Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", monospace;
 }

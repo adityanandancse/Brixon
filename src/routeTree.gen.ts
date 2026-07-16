@@ -9,10 +9,62 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ScanRouteImport } from './routes/scan'
+import { Route as SavedRouteImport } from './routes/saved'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as DevDesignRouteImport } from './routes/dev.design'
+import { Route as EnquiryIndexRouteImport } from './routes/enquiry/index'
+import { Route as EnquiriesIndexRouteImport } from './routes/enquiries/index'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as EnquirySentRouteImport } from './routes/enquiry/sent'
+import { Route as EnquiriesIdRouteImport } from './routes/enquiries/$id'
+import { Route as DevDesignRouteImport } from './routes/dev/design'
+import { Route as ArticleIdRouteImport } from './routes/article.$id'
+import { Route as AdminEnquiriesIndexRouteImport } from './routes/admin/enquiries/index'
+import { Route as AdminBuyersIndexRouteImport } from './routes/admin/buyers/index'
+import { Route as AdminArticlesIndexRouteImport } from './routes/admin/articles/index'
+import { Route as AdminEnquiriesIdRouteImport } from './routes/admin/enquiries/$id'
 
+const ScanRoute = ScanRouteImport.update({
+  id: '/scan',
+  path: '/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SavedRoute = SavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProfileRoute = ProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptInviteRoute = AcceptInviteRouteImport.update({
+  id: '/accept-invite',
+  path: '/accept-invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -23,44 +75,272 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnquiryIndexRoute = EnquiryIndexRouteImport.update({
+  id: '/enquiry/',
+  path: '/enquiry/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnquiriesIndexRoute = EnquiriesIndexRouteImport.update({
+  id: '/enquiries/',
+  path: '/enquiries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnquirySentRoute = EnquirySentRouteImport.update({
+  id: '/enquiry/sent',
+  path: '/enquiry/sent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EnquiriesIdRoute = EnquiriesIdRouteImport.update({
+  id: '/enquiries/$id',
+  path: '/enquiries/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevDesignRoute = DevDesignRouteImport.update({
   id: '/dev/design',
   path: '/dev/design',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ArticleIdRoute = ArticleIdRouteImport.update({
+  id: '/article/$id',
+  path: '/article/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEnquiriesIndexRoute = AdminEnquiriesIndexRouteImport.update({
+  id: '/admin/enquiries/',
+  path: '/admin/enquiries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminBuyersIndexRoute = AdminBuyersIndexRouteImport.update({
+  id: '/admin/buyers/',
+  path: '/admin/buyers/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminArticlesIndexRoute = AdminArticlesIndexRouteImport.update({
+  id: '/admin/articles/',
+  path: '/admin/articles/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminEnquiriesIdRoute = AdminEnquiriesIdRouteImport.update({
+  id: '/admin/enquiries/$id',
+  path: '/admin/enquiries/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/saved': typeof SavedRoute
+  '/scan': typeof ScanRoute
+  '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
+  '/enquiries/$id': typeof EnquiriesIdRoute
+  '/enquiry/sent': typeof EnquirySentRoute
+  '/admin/': typeof AdminIndexRoute
+  '/enquiries/': typeof EnquiriesIndexRoute
+  '/enquiry/': typeof EnquiryIndexRoute
+  '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/articles/': typeof AdminArticlesIndexRoute
+  '/admin/buyers/': typeof AdminBuyersIndexRoute
+  '/admin/enquiries/': typeof AdminEnquiriesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/saved': typeof SavedRoute
+  '/scan': typeof ScanRoute
+  '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
+  '/enquiries/$id': typeof EnquiriesIdRoute
+  '/enquiry/sent': typeof EnquirySentRoute
+  '/admin': typeof AdminIndexRoute
+  '/enquiries': typeof EnquiriesIndexRoute
+  '/enquiry': typeof EnquiryIndexRoute
+  '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/articles': typeof AdminArticlesIndexRoute
+  '/admin/buyers': typeof AdminBuyersIndexRoute
+  '/admin/enquiries': typeof AdminEnquiriesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/accept-invite': typeof AcceptInviteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/profile': typeof ProfileRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/saved': typeof SavedRoute
+  '/scan': typeof ScanRoute
+  '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
+  '/enquiries/$id': typeof EnquiriesIdRoute
+  '/enquiry/sent': typeof EnquirySentRoute
+  '/admin/': typeof AdminIndexRoute
+  '/enquiries/': typeof EnquiriesIndexRoute
+  '/enquiry/': typeof EnquiryIndexRoute
+  '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/articles/': typeof AdminArticlesIndexRoute
+  '/admin/buyers/': typeof AdminBuyersIndexRoute
+  '/admin/enquiries/': typeof AdminEnquiriesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/dev/design'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/accept-invite'
+    | '/forgot-password'
+    | '/login'
+    | '/profile'
+    | '/reset-password'
+    | '/saved'
+    | '/scan'
+    | '/article/$id'
+    | '/dev/design'
+    | '/enquiries/$id'
+    | '/enquiry/sent'
+    | '/admin/'
+    | '/enquiries/'
+    | '/enquiry/'
+    | '/admin/enquiries/$id'
+    | '/admin/articles/'
+    | '/admin/buyers/'
+    | '/admin/enquiries/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/dev/design'
-  id: '__root__' | '/' | '/about' | '/dev/design'
+  to:
+    | '/'
+    | '/about'
+    | '/accept-invite'
+    | '/forgot-password'
+    | '/login'
+    | '/profile'
+    | '/reset-password'
+    | '/saved'
+    | '/scan'
+    | '/article/$id'
+    | '/dev/design'
+    | '/enquiries/$id'
+    | '/enquiry/sent'
+    | '/admin'
+    | '/enquiries'
+    | '/enquiry'
+    | '/admin/enquiries/$id'
+    | '/admin/articles'
+    | '/admin/buyers'
+    | '/admin/enquiries'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/accept-invite'
+    | '/forgot-password'
+    | '/login'
+    | '/profile'
+    | '/reset-password'
+    | '/saved'
+    | '/scan'
+    | '/article/$id'
+    | '/dev/design'
+    | '/enquiries/$id'
+    | '/enquiry/sent'
+    | '/admin/'
+    | '/enquiries/'
+    | '/enquiry/'
+    | '/admin/enquiries/$id'
+    | '/admin/articles/'
+    | '/admin/buyers/'
+    | '/admin/enquiries/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  AcceptInviteRoute: typeof AcceptInviteRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  ProfileRoute: typeof ProfileRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SavedRoute: typeof SavedRoute
+  ScanRoute: typeof ScanRoute
+  ArticleIdRoute: typeof ArticleIdRoute
   DevDesignRoute: typeof DevDesignRoute
+  EnquiriesIdRoute: typeof EnquiriesIdRoute
+  EnquirySentRoute: typeof EnquirySentRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  EnquiriesIndexRoute: typeof EnquiriesIndexRoute
+  EnquiryIndexRoute: typeof EnquiryIndexRoute
+  AdminEnquiriesIdRoute: typeof AdminEnquiriesIdRoute
+  AdminArticlesIndexRoute: typeof AdminArticlesIndexRoute
+  AdminBuyersIndexRoute: typeof AdminBuyersIndexRoute
+  AdminEnquiriesIndexRoute: typeof AdminEnquiriesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/scan': {
+      id: '/scan'
+      path: '/scan'
+      fullPath: '/scan'
+      preLoaderRoute: typeof ScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/saved': {
+      id: '/saved'
+      path: '/saved'
+      fullPath: '/saved'
+      preLoaderRoute: typeof SavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/profile': {
+      id: '/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accept-invite': {
+      id: '/accept-invite'
+      path: '/accept-invite'
+      fullPath: '/accept-invite'
+      preLoaderRoute: typeof AcceptInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -75,11 +355,81 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/enquiry/': {
+      id: '/enquiry/'
+      path: '/enquiry'
+      fullPath: '/enquiry/'
+      preLoaderRoute: typeof EnquiryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enquiries/': {
+      id: '/enquiries/'
+      path: '/enquiries'
+      fullPath: '/enquiries/'
+      preLoaderRoute: typeof EnquiriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enquiry/sent': {
+      id: '/enquiry/sent'
+      path: '/enquiry/sent'
+      fullPath: '/enquiry/sent'
+      preLoaderRoute: typeof EnquirySentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/enquiries/$id': {
+      id: '/enquiries/$id'
+      path: '/enquiries/$id'
+      fullPath: '/enquiries/$id'
+      preLoaderRoute: typeof EnquiriesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dev/design': {
       id: '/dev/design'
       path: '/dev/design'
       fullPath: '/dev/design'
       preLoaderRoute: typeof DevDesignRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/article/$id': {
+      id: '/article/$id'
+      path: '/article/$id'
+      fullPath: '/article/$id'
+      preLoaderRoute: typeof ArticleIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/enquiries/': {
+      id: '/admin/enquiries/'
+      path: '/admin/enquiries'
+      fullPath: '/admin/enquiries/'
+      preLoaderRoute: typeof AdminEnquiriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/buyers/': {
+      id: '/admin/buyers/'
+      path: '/admin/buyers'
+      fullPath: '/admin/buyers/'
+      preLoaderRoute: typeof AdminBuyersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/articles/': {
+      id: '/admin/articles/'
+      path: '/admin/articles'
+      fullPath: '/admin/articles/'
+      preLoaderRoute: typeof AdminArticlesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/enquiries/$id': {
+      id: '/admin/enquiries/$id'
+      path: '/admin/enquiries/$id'
+      fullPath: '/admin/enquiries/$id'
+      preLoaderRoute: typeof AdminEnquiriesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -88,7 +438,24 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  AcceptInviteRoute: AcceptInviteRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  ProfileRoute: ProfileRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SavedRoute: SavedRoute,
+  ScanRoute: ScanRoute,
+  ArticleIdRoute: ArticleIdRoute,
   DevDesignRoute: DevDesignRoute,
+  EnquiriesIdRoute: EnquiriesIdRoute,
+  EnquirySentRoute: EnquirySentRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  EnquiriesIndexRoute: EnquiriesIndexRoute,
+  EnquiryIndexRoute: EnquiryIndexRoute,
+  AdminEnquiriesIdRoute: AdminEnquiriesIdRoute,
+  AdminArticlesIndexRoute: AdminArticlesIndexRoute,
+  AdminBuyersIndexRoute: AdminBuyersIndexRoute,
+  AdminEnquiriesIndexRoute: AdminEnquiriesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

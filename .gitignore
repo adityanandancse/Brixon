@@ -20,4 +20,3 @@ todos.json
 .dev.vars
 build/
 *.log
-.claude/

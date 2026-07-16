@@ -1,0 +1,22 @@
+name = "brixonitaly-admin"
+main = "src/index.ts"
+compatibility_date = "2025-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+# SUPABASE_URL is public (not a secret) and can live here as a plain var.
+[vars]
+SUPABASE_URL = "https://mhprhsqgnelprfqfehvy.supabase.co"
+
+# ---------------------------------------------------------------------------
+# Secrets — set with `wrangler secret put`, never stored in this file.
+#
+#   wrangler secret put SUPABASE_ANON_KEY
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#
+# SUPABASE_ANON_KEY        — used to resolve the caller's JWT to a user.
+# SUPABASE_SERVICE_ROLE_KEY — privileged key (bypasses RLS); never exposed to
+#                             the client.
+# ---------------------------------------------------------------------------
+
+[observability]
+enabled = true

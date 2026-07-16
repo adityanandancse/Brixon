@@ -14,7 +14,12 @@
     "deploy": "bun run build && wrangler deploy"
   },
   "dependencies": {
+    "@capacitor/preferences": "^8.0.1",
     "@cloudflare/vite-plugin": "^1.26.0",
+    "@fontsource-variable/fraunces": "^5.2.9",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@fontsource-variable/schibsted-grotesk": "^5.2.8",
+    "@supabase/supabase-js": "^2.110.5",
     "@tailwindcss/vite": "^4.1.18",
     "@tanstack/react-devtools": "latest",
     "@tanstack/react-router": "latest",

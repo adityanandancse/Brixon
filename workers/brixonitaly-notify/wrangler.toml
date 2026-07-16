@@ -1,0 +1,24 @@
+name = "brixonitaly-notify"
+main = "src/index.ts"
+compatibility_date = "2025-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+# SUPABASE_URL is public (not a secret) and can live here as a plain var.
+[vars]
+SUPABASE_URL = "https://mhprhsqgnelprfqfehvy.supabase.co"
+
+# ---------------------------------------------------------------------------
+# Secrets — set with `wrangler secret put`, never stored in this file.
+#
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+#   wrangler secret put RESEND_API_KEY
+#   wrangler secret put NOTIFY_HMAC_SECRET
+#
+# SUPABASE_SERVICE_ROLE_KEY — reads subscriptions / buyers (bypasses RLS).
+# RESEND_API_KEY            — sends the back-in-stock email via Resend.
+# NOTIFY_HMAC_SECRET        — shared secret verifying the X-Signature header;
+#                             must match the value used by the trigger caller.
+# ---------------------------------------------------------------------------
+
+[observability]
+enabled = true

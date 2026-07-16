@@ -1,0 +1,12 @@
+name = "brixonitaly-pdf-quote"
+main = "src/index.ts"
+compatibility_date = "2025-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+# ---------------------------------------------------------------------------
+# No secrets or vars required yet. Server-side quote PDF generation and its
+# configuration land in Phase 13.
+# ---------------------------------------------------------------------------
+
+[observability]
+enabled = true
