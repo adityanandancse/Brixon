@@ -16,7 +16,7 @@ export default function PrimaryButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo px-5 py-3 font-grotesk font-semibold text-cloth transition hover:bg-indigo-ink disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange px-5 py-3 font-grotesk font-semibold tracking-tight text-cloth transition hover:bg-orange-deep disabled:cursor-not-allowed disabled:opacity-40"
     >
       {icon ? <span className="flex-shrink-0">{icon}</span> : null}
       {children}

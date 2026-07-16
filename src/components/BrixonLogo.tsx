@@ -1,17 +1,32 @@
+import brixonDark from '../assets/brixon-wordmark-dark.svg'
+import brixonLight from '../assets/brixon-wordmark-light.svg'
+
 type LogoSize = 'sm' | 'md' | 'lg'
+type LogoVariant = 'dark' | 'light'
 
 const sizeClasses: Record<LogoSize, string> = {
-  sm: 'text-xl',
-  md: 'text-3xl',
-  lg: 'text-5xl',
+  sm: 'h-5 w-auto',
+  md: 'h-[30px] w-auto',
+  lg: 'h-12 w-auto',
 }
 
-export default function BrixonLogo({ size = 'md' }: { size?: LogoSize }) {
+const variantSrc: Record<LogoVariant, string> = {
+  dark: brixonDark,
+  light: brixonLight,
+}
+
+export default function BrixonLogo({
+  size = 'md',
+  variant = 'dark',
+}: {
+  size?: LogoSize
+  variant?: LogoVariant
+}) {
   return (
-    <span
-      className={`font-fraunces font-semibold leading-none text-ink ${sizeClasses[size]}`}
-    >
-      Brixon<span className="text-indigo">.</span>
-    </span>
+    <img
+      src={variantSrc[variant]}
+      alt="Brixon"
+      className={sizeClasses[size]}
+    />
   )
 }

@@ -35,6 +35,8 @@ interface ArticleDetail {
   stock_status: string
   lots: number[]
   specs: ArticleSpec[]
+  wholesale_price: number | null
+  price_on_request: boolean
 }
 
 /** The RPC already speaks the pill's vocabulary; fall back to out-of-stock. */
@@ -79,6 +81,7 @@ function ArticleScreen() {
           name: article.name,
           totalMetres: article.total_metres,
           status: toStockStatus(article.stock_status),
+          imageUrl: article.image_url,
         })
       })
 
@@ -241,6 +244,19 @@ function ArticleDetailView({
             <h1 className="font-fraunces text-3xl leading-tight text-ink">
               {article.name}
             </h1>
+
+            {/* PRICE */}
+            {article.price_on_request || article.wholesale_price == null ? (
+              <p className="font-grotesk text-sm text-ink-soft">
+                Price on request
+                <span className="text-thread"> · add to an enquiry for a quote</span>
+              </p>
+            ) : (
+              <p className="font-mono text-lg text-ink">
+                Rs. {article.wholesale_price}
+                <span className="text-sm text-ink-soft"> / mtr</span>
+              </p>
+            )}
           </section>
 
           {/* THE BOLT */}

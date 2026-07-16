@@ -197,6 +197,9 @@ function AdminArticlesView() {
           articles
         </p>
 
+        {/* BUYER FIELD VISIBILITY */}
+        <FieldVisibilityPanel />
+
         {/* SEARCH */}
         <div className="relative">
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-thread">
@@ -294,5 +297,108 @@ function AdminArticlesView() {
         )}
       </div>
     </AdminShell>
+  )
+}
+
+// The four global buyer-visible fields, in display order. Keys match the
+// brixon_field_visibility.field_key column exactly.
+const FIELD_LABELS: { key: string; label: string }[] = [
+  { key: 'width', label: 'Width' },
+  { key: 'composition', label: 'Composition' },
+  { key: 'made_in', label: 'Made In' },
+  { key: 'wholesale_price', label: 'Wholesale price' },
+]
+
+function FieldVisibilityPanel() {
+  const [visible, setVisible] = useState<Record<string, boolean>>({})
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setLoadError(null)
+    supabase
+      .from('brixon_field_visibility')
+      .select('field_key, visible_to_buyers')
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          setLoadError("Couldn't load field visibility. Please try again.")
+          setLoading(false)
+          return
+        }
+        const map: Record<string, boolean> = {}
+        for (const row of (data ?? []) as {
+          field_key: string
+          visible_to_buyers: boolean
+        }[]) {
+          map[row.field_key] = Boolean(row.visible_to_buyers)
+        }
+        setVisible(map)
+        setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const toggleField = async (key: string) => {
+    const next = !(visible[key] ?? false)
+
+    // Optimistic flip; revert on failure.
+    setVisible((prev) => ({ ...prev, [key]: next }))
+    setSaveError(null)
+
+    const { error } = await supabase
+      .from('brixon_field_visibility')
+      .update({ visible_to_buyers: next, updated_at: new Date().toISOString() })
+      .eq('field_key', key)
+
+    if (error) {
+      setVisible((prev) => ({ ...prev, [key]: !next }))
+      setSaveError("Couldn't update visibility. Please try again.")
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-xl border border-selvedge bg-cloth p-5">
+      <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+        Buyer field visibility
+      </h2>
+      <p className="font-grotesk text-sm text-ink-soft">
+        Controls which fields buyers see across the catalogue. Wholesale price
+        shows &ldquo;Price on request&rdquo; when a price isn&rsquo;t set.
+      </p>
+
+      {loading ? (
+        <p className="font-mono text-xs uppercase tracking-widest text-thread">
+          Loading…
+        </p>
+      ) : loadError ? (
+        <p className="font-grotesk text-sm text-out">{loadError}</p>
+      ) : (
+        <div className="divide-y divide-selvedge">
+          {FIELD_LABELS.map(({ key, label }) => (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-4 py-3"
+            >
+              <span className="font-grotesk text-sm text-ink">{label}</span>
+              <Toggle
+                on={visible[key] ?? false}
+                onChange={() => void toggleField(key)}
+                ariaLabel={`Toggle ${label} visibility for buyers`}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {saveError ? (
+        <p className="font-grotesk text-sm text-out">{saveError}</p>
+      ) : null}
+    </section>
   )
 }

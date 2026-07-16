@@ -38,6 +38,7 @@ interface SearchArticle {
   stock_status: string
   total_metres: number
   lot_count: number
+  image_url: string | null
 }
 
 /** The RPC already speaks the pill's vocabulary; fall back to out-of-stock. */
@@ -127,6 +128,7 @@ function RecentlyViewed({ onOpen }: { onOpen: (articleNo: string) => void }) {
               totalMetres={article.totalMetres}
               status={article.status}
               swatchSeed={article.articleNo}
+              imageUrl={article.imageUrl}
               onClick={() => onOpen(article.articleNo)}
             />
           ))}
@@ -215,6 +217,7 @@ function SearchResults({
             status={toStockStatus(row.stock_status)}
             lotCount={row.lot_count}
             swatchSeed={row.article_no}
+            imageUrl={row.image_url}
             onClick={() => onOpen(row.article_no)}
           />
         ))}

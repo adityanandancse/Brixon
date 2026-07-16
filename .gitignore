@@ -1,22 +1,84 @@
-node_modules
-.DS_Store
-dist
-dist-ssr
-*.local
-.env
-.nitro
-.tanstack
-.wrangler
-.output
-.vinxi
-__unconfig*
-todos.json
 
-# Phase 1 — required entries
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Env files (secrets — never commit)
+.env
 .env.local
-.env.production
-.env.production.local
 .env.development.local
-.dev.vars
+.env.test.local
+.env.production.local
+.env*.local
+
+# Build outputs
+dist/
 build/
+.output/
+.vinxi/
+.tanstack/
+.nitro/
+.cache/
+
+# Vite
+*.local
+vite.config.ts.timestamp-*
+vite.config.js.timestamp-*
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+.dev.vars.*
+wrangler.toml.bak
+
+# TypeScript
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Bun
+.bun/
+
+# Testing / coverage
+coverage/
+.nyc_output/
+
+# Logs
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+bun-debug.log*
+logs/
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# AI tooling (keep zero-trace — never commit these)
+.claude/
+.cursor/
+.aider*
+.continue/
+.windsurf/
+
+# Supabase (local dev artifacts; keep migrations tracked)
+supabase/.temp/
+supabase/.branches/

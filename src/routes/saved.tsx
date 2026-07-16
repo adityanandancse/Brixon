@@ -18,6 +18,7 @@ interface SavedArticle {
   name: string
   total_metres: number
   stock_status: string
+  image_url: string | null
 }
 
 function toStockStatus(value: string): StockStatus {
@@ -166,6 +167,7 @@ function SavedView() {
                         totalMetres={article.total_metres}
                         status={toStockStatus(article.stock_status)}
                         swatchSeed={article.article_no}
+                        imageUrl={article.image_url}
                         onClick={() => openArticle(article.article_no)}
                       />
                     </div>

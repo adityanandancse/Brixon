@@ -35,11 +35,30 @@ app.get('/health', (c) => c.json({ ok: true }))
 // -------------------------------------------------------------
 app.post('/back-in-stock', async (c) => {
   const signature = c.req.header('X-Signature')
-  if (!signature) return c.json({ error: 'missing_signature' }, 401)
+  const timestamp = c.req.header('X-Timestamp')
+  if (!signature || !timestamp) {
+    return c.json({ error: 'missing_signature' }, 401)
+  }
 
   // Read the raw body first so the signature is verified against exact bytes.
   const rawBody = await c.req.text()
-  const valid = await verifyHmac(rawBody, signature, c.env.NOTIFY_HMAC_SECRET)
+
+  // Replay protection: the timestamp is a unix epoch (seconds) and must be
+  // recent. Allow a little clock skew into the future, cap age at 5 minutes.
+  const ts = Number.parseInt(timestamp, 10)
+  if (!Number.isInteger(ts) || String(ts) !== timestamp.trim()) {
+    return c.json({ error: 'invalid_timestamp' }, 401)
+  }
+  const nowSec = Math.floor(Date.now() / 1000)
+  const age = nowSec - ts
+  if (age > 300 || age < -60) {
+    return c.json({ error: 'stale_request' }, 401)
+  }
+
+  // Bind the signature to the timestamp so a captured body can't be replayed
+  // with a fresh timestamp: sign over "<timestamp>.<rawBody>".
+  const signed = `${timestamp}.${rawBody}`
+  const valid = await verifyHmac(signed, signature, c.env.NOTIFY_HMAC_SECRET)
   if (!valid) return c.json({ error: 'invalid_signature' }, 401)
 
   let payload: { article_no?: unknown }

@@ -16,7 +16,7 @@ export default function GhostButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center justify-center gap-2 rounded-lg border border-selvedge bg-transparent px-5 py-3 font-grotesk font-semibold text-ink transition hover:bg-indigo-wash disabled:cursor-not-allowed disabled:opacity-40"
+      className="inline-flex items-center justify-center gap-2 rounded-lg border border-ink bg-transparent px-5 py-3 font-grotesk font-semibold tracking-tight text-ink transition hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-40"
     >
       {icon ? <span className="flex-shrink-0">{icon}</span> : null}
       {children}

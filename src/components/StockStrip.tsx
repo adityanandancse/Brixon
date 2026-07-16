@@ -10,30 +10,34 @@ export default function StockStrip({
 }) {
   const lotCount = sizes.length
 
+  // The single largest lot leads the eye in orange; every other lot stays indigo.
+  const heroIndex = sizes.reduce(
+    (best, size, i) => (size > sizes[best] ? i : best),
+    0,
+  )
+
   return (
     <div className="rounded-xl border border-selvedge bg-cloth p-5">
       <div className="flex items-start justify-between">
-        <div className="font-mono text-4xl text-ink">
+        <div className="font-mono text-5xl tracking-tight text-ink">
           {totalMetres.toFixed(1)}
           <span className="text-2xl text-ink-soft">m</span>
         </div>
-        <div className="text-right font-mono text-[11px] leading-tight tracking-widest text-thread">
-          AVAILABLE
+        <div className="text-right font-mono text-[11px] uppercase leading-tight tracking-[0.15em] text-thread">
+          Available
           <br />
-          ACROSS {lotCount} LOTS
+          Across {lotCount} lots
         </div>
       </div>
 
-      <div className="mt-4 flex h-9 overflow-hidden rounded-md border border-selvedge">
+      <div className="mt-4 flex h-10 items-stretch gap-[3px]">
         {sizes.map((size, i) => (
           <div
             key={i}
-            className="flex items-center justify-center bg-indigo-wash font-mono text-xs text-indigo-ink"
-            style={{
-              width: `${(size / totalMetres) * 100}%`,
-              borderRight:
-                i < lotCount - 1 ? '1px solid var(--color-selvedge)' : 'none',
-            }}
+            className={`flex items-end justify-center rounded-[2px] pb-1 font-mono text-[11px] leading-none text-cloth ${
+              i === heroIndex ? 'bg-orange' : 'bg-indigo'
+            }`}
+            style={{ width: `${(size / totalMetres) * 100}%` }}
           >
             {size / totalMetres > 0.06 ? size : ''}
           </div>
@@ -43,7 +47,7 @@ export default function StockStrip({
       <div className="mt-3 font-mono text-sm text-ink">
         lots: {sizes.join(' + ')}
       </div>
-      <div className="mt-1 font-grotesk text-xs text-thread">
+      <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.15em] text-thread">
         Sizes shown; lot numbers stay with the desk
       </div>
     </div>

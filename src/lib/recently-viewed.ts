@@ -15,6 +15,7 @@ export interface RecentArticle {
   name: string
   totalMetres: number
   status: StockStatus
+  imageUrl?: string | null
 }
 
 const KEY = 'brixon.recently-viewed'

@@ -9,8 +9,8 @@ const config: Record<StockStatus, { label: string; dot: string }> = {
 export default function StatusPill({ status }: { status: StockStatus }) {
   const { label, dot } = config[status]
   return (
-    <span className="inline-flex items-center gap-1.5 font-grotesk text-xs text-ink-soft">
-      <span className={`h-2 w-2 rounded-full ${dot}`} />
+    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-soft">
+      <span className={`h-[7px] w-[7px] rounded-full ${dot}`} />
       {label}
     </span>
   )

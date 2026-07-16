@@ -17,6 +17,10 @@
   --color-avail: #4E7A5C;
   --color-low: #B07A34;
   --color-out: #A8503E;
+  --color-brand: #0b1a2f;
+  --color-orange: #FA781B;        /* brand accent — action, highlights */
+  --color-orange-deep: #D9641A;   /* hover/pressed */
+  --color-orange-soft: #FDEEDF;   /* tinted chip/label backgrounds */
 
   --font-fraunces: "Fraunces Variable", serif;
   --font-grotesk: "Schibsted Grotesk Variable", sans-serif;

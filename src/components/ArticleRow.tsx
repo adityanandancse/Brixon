@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import Swatch from './Swatch'
 import StatusPill from './StatusPill'
 import type { StockStatus } from './StatusPill'
@@ -9,6 +10,7 @@ export default function ArticleRow({
   status,
   lotCount,
   swatchSeed,
+  imageUrl,
   onClick,
 }: {
   articleNo: string
@@ -17,20 +19,41 @@ export default function ArticleRow({
   status: StockStatus
   lotCount?: number
   swatchSeed?: string
+  imageUrl?: string | null
   onClick?: () => void
 }) {
+  const [imageFailed, setImageFailed] = useState(false)
+
+  // Show the real FTO photo when the RPC hands back a usable URL; fall back to
+  // the woven Swatch when it's absent or the image fails to load.
+  const url = imageUrl?.trim() ?? ''
+  const showImage = url !== '' && !imageFailed
+
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center gap-3 rounded-xl border border-selvedge bg-cloth p-3 text-left transition hover:border-indigo/40"
+      className="flex w-full items-center gap-3 border-b border-selvedge bg-cloth px-2 py-3 text-left transition hover:bg-paper/60"
     >
-      <Swatch seed={swatchSeed ?? articleNo} size="md" />
+      {showImage ? (
+        <img
+          src={url}
+          alt={name}
+          className="h-16 w-16 flex-shrink-0 rounded-lg border border-selvedge object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      ) : (
+        <Swatch seed={swatchSeed ?? articleNo} size="md" />
+      )}
 
       <div className="min-w-0 flex-1">
-        <div className="font-mono text-sm font-bold text-ink">{articleNo}</div>
-        <div className="truncate font-grotesk text-sm text-ink-soft">{name}</div>
-        <div className="mt-1">
+        <div className="truncate font-fraunces text-lg font-medium leading-snug text-ink">
+          {name}
+        </div>
+        <div className="mt-0.5 truncate font-mono text-[11px] uppercase tracking-[0.15em] text-thread">
+          {articleNo}
+        </div>
+        <div className="mt-1.5">
           <StatusPill status={status} />
         </div>
       </div>
@@ -41,8 +64,8 @@ export default function ArticleRow({
           <span className="text-xs text-ink-soft">m</span>
         </div>
         {lotCount !== undefined ? (
-          <div className="font-mono text-[11px] tracking-widest text-thread">
-            {lotCount} LOTS
+          <div className="font-mono text-[11px] uppercase tracking-[0.15em] text-thread">
+            {lotCount} lots
           </div>
         ) : null}
       </div>
