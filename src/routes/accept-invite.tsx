@@ -17,41 +17,30 @@ function AcceptInviteScreen() {
   const { user, loading, resolveIdentity } = useAuth()
 
   const [linkState, setLinkState] = useState<LinkState>('checking')
+  const [tokenHash, setTokenHash] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // The invite link carries a token. detectSessionInUrl turns a hash-style
-  // token into a session automatically; a query-style token_hash needs an
-  // explicit verifyOtp. Either way we end up with a live session to update.
+  // Verify-on-user-action: on load we only READ the token_hash from the URL and
+  // stash it. We deliberately do NOT call verifyOtp here — an email pre-fetcher
+  // doing a headless GET would otherwise burn the single-use token before the
+  // human clicks. verifyOtp runs only from handleSubmit, i.e. a real click.
   useEffect(() => {
     if (loading) return
-    let active = true
-
-    const verify = async () => {
-      if (user) {
-        if (active) setLinkState('ready')
-        return
-      }
-
-      const params = new URLSearchParams(window.location.search)
-      const tokenHash = params.get('token_hash') ?? params.get('token')
-      if (tokenHash) {
-        const { error: otpError } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: 'invite',
-        })
-        if (active) setLinkState(otpError ? 'invalid' : 'ready')
-        return
-      }
-
-      if (active) setLinkState('invalid')
+    if (user) {
+      setLinkState('ready')
+      return
     }
 
-    void verify()
-    return () => {
-      active = false
+    const params = new URLSearchParams(window.location.search)
+    const hash = params.get('token_hash') ?? params.get('token')
+    if (hash) {
+      setTokenHash(hash)
+      setLinkState('ready')
+    } else {
+      setLinkState('invalid')
     }
   }, [loading, user])
 
@@ -69,6 +58,26 @@ function AcceptInviteScreen() {
     }
 
     setSaving(true)
+
+    // Only now — on a genuine user action — do we consume the token. This
+    // establishes the session; then we set the password on the same request.
+    if (!user) {
+      if (!tokenHash) {
+        setError('This invite link is missing or invalid.')
+        setSaving(false)
+        return
+      }
+      const { error: otpError } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: 'invite',
+      })
+      if (otpError) {
+        setError('This invite link is invalid or has expired.')
+        setSaving(false)
+        return
+      }
+    }
+
     const { data, error: updateError } = await supabase.auth.updateUser({
       password,
     })
@@ -78,10 +87,19 @@ function AcceptInviteScreen() {
       return
     }
 
-    // Activation (flipping brixon_buyers.status invited → active) is handled
-    // server-side by the admin Worker in a later phase, not from the client.
+    // Self-activate: flip this buyer invited → active (or stamp the admin's
+    // last_active_at) now that the password is set. Best-effort — if it errors
+    // we log and carry on; the password succeeded and the user must still land
+    // in the app. resolveIdentity runs AFTER this so it reflects active status.
+    const { error: activateError } = await supabase.rpc(
+      'brixon_activate_after_invite',
+    )
+    if (activateError) {
+      console.error('brixon_activate_after_invite failed', activateError)
+    }
+
     await resolveIdentity(data.user.id)
-    void navigate({ to: '/' })
+    void navigate({ to: '/catalogue' })
   }
 
   if (linkState === 'checking') {

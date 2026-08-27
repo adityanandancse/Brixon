@@ -4,6 +4,8 @@ import { Check } from 'lucide-react'
 import BuyerShell from '../components/BuyerShell'
 import Avatar from '../components/Avatar'
 import Toggle from '../components/Toggle'
+import GhostButton from '../components/GhostButton'
+import RelationshipManagerCard from '../components/RelationshipManagerCard'
 import RequireBuyer from '../lib/require-buyer'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -30,7 +32,7 @@ function ProfileScreen() {
 
 function ProfileView() {
   const navigate = useNavigate()
-  const { identity, signOut } = useAuth()
+  const { identity, signOut, user } = useAuth()
   const buyerId = identity?.kind === 'buyer' ? identity.buyerId : null
 
   const [buyer, setBuyer] = useState<BuyerRow | null>(null)
@@ -111,33 +113,44 @@ function ProfileView() {
 
   const partyName = buyer?.party_name ?? 'Brixon buyer'
   const partyNo = buyer?.fto_party_no ?? '—'
+  const contactEmail = user?.email ?? '—'
 
   return (
     <BuyerShell eyebrow="ACCOUNT" title="You" activeTab="you">
-      <div className="space-y-8">
-        {/* BUYER HEADER */}
-          <section className="flex items-center gap-4">
-            <Avatar name={partyName} size="lg" />
-            <div className="min-w-0">
-              <div className="truncate font-fraunces text-2xl text-ink">
-                {partyName}
-              </div>
-              <div className="font-mono text-xs uppercase tracking-widest text-thread">
-                Party {partyNo}
-              </div>
+      <div className="space-y-10">
+        {/* IDENTITY */}
+        <section className="flex items-center gap-4">
+          <Avatar name={partyName} size="lg" />
+          <div className="min-w-0">
+            <div className="truncate font-fraunces text-2xl text-ink">
+              {partyName}
             </div>
-          </section>
+            <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              Party {partyNo}
+            </div>
+          </div>
+        </section>
 
-          {/* ACCOUNT DETAILS */}
-          <section className="overflow-hidden rounded-xl border border-selvedge bg-cloth">
-            <Row label="Party account" value={partyNo} />
-            <Row label="Linked rep" value={repName ?? '—'} border />
-          </section>
+        {/* ACCOUNT — mill-ticket label / value */}
+        <section className="space-y-4 border-t border-selvedge pt-8">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+            Account
+          </h2>
+          <dl className="border-t border-selvedge">
+            <DetailRow label="Party account" value={partyNo} />
+            <DetailRow label="Contact email" value={contactEmail} />
+            <DetailRow label="Linked rep" value={repName ?? '—'} prose />
+          </dl>
+        </section>
 
-          {/* SETTINGS */}
-          <section className="overflow-hidden rounded-xl border border-selvedge bg-cloth">
-            <div className="flex items-center justify-between px-4 py-3">
-              <span className="font-grotesk text-sm text-ink-soft">
+        {/* PREFERENCES */}
+        <section className="space-y-4 border-t border-selvedge pt-8">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+            Preferences
+          </h2>
+          <div className="border-t border-selvedge">
+            <div className="flex items-center justify-between gap-4 border-b border-selvedge py-3">
+              <span className="font-grotesk text-sm text-ink">
                 Push notifications
               </span>
               <Toggle
@@ -147,8 +160,8 @@ function ProfileView() {
               />
             </div>
 
-            <div className="flex items-center justify-between border-t border-selvedge px-4 py-3">
-              <span className="font-grotesk text-sm text-ink-soft">Units</span>
+            <div className="flex items-center justify-between gap-4 border-b border-selvedge py-3">
+              <span className="font-grotesk text-sm text-ink">Units</span>
               <div className="inline-flex overflow-hidden rounded-lg border border-selvedge">
                 {(['metres', 'yards'] as Units[]).map((u) => (
                   <button
@@ -168,8 +181,8 @@ function ProfileView() {
             </div>
 
             {/* Offline caching lands in a later phase; static indicator for now. */}
-            <div className="flex items-center justify-between border-t border-selvedge px-4 py-3">
-              <span className="font-grotesk text-sm text-ink-soft">
+            <div className="flex items-center justify-between gap-4 border-b border-selvedge py-3">
+              <span className="font-grotesk text-sm text-ink">
                 Offline catalogue
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-xs text-avail">
@@ -178,43 +191,48 @@ function ProfileView() {
               </span>
             </div>
 
-            <div className="flex items-center justify-between border-t border-selvedge px-4 py-3">
-              <span className="font-grotesk text-sm text-ink-soft">
-                App version
-              </span>
+            <div className="flex items-center justify-between gap-4 border-b border-selvedge py-3">
+              <span className="font-grotesk text-sm text-ink">App version</span>
               <span className="font-mono text-xs text-ink">{APP_VERSION}</span>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            className="w-full rounded-lg border border-selvedge bg-cloth py-3 font-grotesk font-semibold text-out transition hover:bg-out/10"
-          >
+        {/* RELATIONSHIP MANAGER — global desk contact */}
+        <RelationshipManagerCard />
+
+        {/* SIGN OUT — a considered, secondary action */}
+        <div className="border-t border-selvedge pt-8 [&>button]:w-full">
+          <GhostButton onClick={() => void handleSignOut()}>
             Sign out
-          </button>
+          </GhostButton>
+        </div>
       </div>
     </BuyerShell>
   )
 }
 
-function Row({
+function DetailRow({
   label,
   value,
-  border,
+  prose,
 }: {
   label: string
   value: string
-  border?: boolean
+  prose?: boolean
 }) {
   return (
-    <div
-      className={`flex items-center justify-between px-4 py-3 ${
-        border ? 'border-t border-selvedge' : ''
-      }`}
-    >
-      <span className="font-grotesk text-sm text-ink-soft">{label}</span>
-      <span className="font-mono text-sm text-ink">{value}</span>
+    <div className="flex items-baseline justify-between gap-4 border-b border-selvedge py-3">
+      <dt className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+        {label}
+      </dt>
+      <dd
+        className={`min-w-0 text-right text-sm text-ink [overflow-wrap:anywhere] ${
+          prose ? 'font-grotesk' : 'font-mono'
+        }`}
+      >
+        {value}
+      </dd>
     </div>
   )
 }

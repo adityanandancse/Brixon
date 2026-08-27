@@ -105,3 +105,36 @@ export async function forceReset(buyerId: string): Promise<void> {
     body: JSON.stringify({ buyer_id: buyerId }),
   })
 }
+
+/** The nine granular staff-admin permission flags. */
+export interface AdminPermissionFlags {
+  view_reports: boolean
+  manage_orders: boolean
+  manage_pricing: boolean
+  manage_discounts: boolean
+  manage_buyers: boolean
+  edit_billing: boolean
+  manage_catalogue: boolean
+  manage_rm: boolean
+  manage_admins: boolean
+}
+
+export interface InviteAdminInput {
+  email: string
+  name: string
+  permissions: AdminPermissionFlags
+}
+
+/**
+ * Invite a staff admin (owner / manage_admins only, enforced Worker-side). Like
+ * inviteBuyer, this creates the auth user + sends a set-password email and links
+ * a brixon_admins row. The role is forced non-owner by the Worker.
+ */
+export async function inviteAdmin(
+  input: InviteAdminInput,
+): Promise<{ ok: boolean; admin_id: string; invited_existing: boolean; recovery_sent: boolean }> {
+  return workerFetch('/invite-admin', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}

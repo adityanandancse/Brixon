@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import AdminShell from '../../../components/AdminShell'
 import EnquiryStatusBadge from '../../../components/EnquiryStatusBadge'
+import ProformaDownloadButton from '../../../components/ProformaDownloadButton'
 import RequireAdmin from '../../../lib/require-admin'
 import { navigateToPath } from '../../../lib/nav'
 import { relativeDate } from '../../../lib/format'
@@ -36,6 +37,7 @@ function AdminEnquiriesView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState<Filter>('all')
+  const [visibleCount, setVisibleCount] = useState(5)
 
   useEffect(() => {
     let active = true
@@ -65,6 +67,11 @@ function AdminEnquiriesView() {
     [enquiries, filter],
   )
 
+  // Restart pagination whenever the filter changes.
+  useEffect(() => {
+    setVisibleCount(5)
+  }, [filter])
+
   const openEnquiry = (id: string) =>
     navigateToPath(navigate, '/admin/enquiries/$id', { id })
 
@@ -93,27 +100,32 @@ function AdminEnquiriesView() {
         </div>
 
         {loading ? (
-          <p className="font-mono text-xs uppercase tracking-widest text-thread">
-            Loading…
-          </p>
+          <div className="py-16 text-center">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              Loading…
+            </p>
+          </div>
         ) : error ? (
-          <p className="rounded-xl border border-selvedge bg-cloth px-4 py-6 text-center font-grotesk text-sm text-out">
-            {error}
-          </p>
+          <div className="py-16 text-center">
+            <p className="font-grotesk text-sm text-out">{error}</p>
+          </div>
         ) : visible.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-selvedge bg-cloth px-4 py-10 text-center font-grotesk text-sm text-thread">
-            {enquiries.length === 0
-              ? 'No enquiries yet.'
-              : 'No enquiries in this status.'}
-          </p>
+          <div className="py-16 text-center">
+            <p className="font-grotesk text-sm text-thread">
+              {enquiries.length === 0
+                ? 'No enquiries yet.'
+                : 'No enquiries in this status.'}
+            </p>
+          </div>
         ) : (
-          <div className="space-y-2">
-            {visible.map((enquiry) => (
+          <>
+          <div className="border-t border-selvedge [&>button:last-child]:border-b-0">
+            {visible.slice(0, visibleCount).map((enquiry) => (
               <button
                 key={enquiry.id}
                 type="button"
                 onClick={() => openEnquiry(enquiry.id)}
-                className="flex w-full items-center gap-3 rounded-xl border border-selvedge bg-cloth p-4 text-left transition hover:border-indigo/40"
+                className="flex w-full items-center gap-3 border-b border-selvedge px-1 py-3.5 text-left transition hover:bg-indigo-wash"
               >
                 <span className="font-mono text-sm font-bold text-ink">
                   {enquiry.enquiry_ref}
@@ -129,10 +141,28 @@ function AdminEnquiriesView() {
                     {relativeDate(enquiry.created_at)}
                   </div>
                 </div>
+                {enquiry.status === 'ordered' ? (
+                  <ProformaDownloadButton
+                    orderRef={enquiry.enquiry_ref}
+                    variant="compact"
+                  />
+                ) : null}
                 <EnquiryStatusBadge status={enquiry.status} />
               </button>
             ))}
           </div>
+          {visible.length > visibleCount ? (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((v) => v + 5)}
+                className="rounded-lg border border-selvedge bg-cloth px-4 py-2 font-mono text-xs uppercase tracking-widest text-ink-soft transition hover:bg-indigo-wash"
+              >
+                Load more
+              </button>
+            </div>
+          ) : null}
+          </>
         )}
       </div>
     </AdminShell>

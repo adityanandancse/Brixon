@@ -4,7 +4,7 @@ const sizeClasses: Record<SwatchSize, string> = {
   sm: 'h-10 w-10 rounded-md',
   md: 'h-16 w-16 rounded-lg',
   lg: 'h-24 w-24 rounded-lg',
-  hero: 'h-56 w-full rounded-xl',
+  hero: 'h-80 w-full rounded-xl',
 }
 
 // Derive a stable hue offset from the seed so different articles read differently

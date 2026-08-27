@@ -9,7 +9,7 @@ import type { AppNavigate } from './nav'
 export function navigateTab(navigate: AppNavigate, tab: TabKey): void {
   switch (tab) {
     case 'search':
-      void navigate({ to: '/', search: {} })
+      void navigate({ to: '/catalogue', search: {} })
       break
     case 'saved':
       void navigate({ to: '/saved' })

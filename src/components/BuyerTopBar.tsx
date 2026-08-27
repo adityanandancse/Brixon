@@ -12,7 +12,7 @@ export default function BuyerTopBar({
   return (
     <header className="flex items-end justify-between border-b border-selvedge bg-paper px-5 py-4">
       <div className="space-y-1">
-        <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
+        <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
           {eyebrow}
         </div>
         <h1 className="font-fraunces text-2xl leading-none text-ink">{title}</h1>

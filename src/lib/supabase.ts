@@ -14,14 +14,19 @@ if (!supabaseUrl || !supabaseAnonKey) {
 /**
  * Singleton Supabase client for the whole app.
  *
- * detectSessionInUrl is on so the reset-password and accept-invite deep links
- * can turn the token in the URL into a live session automatically.
+ * detectSessionInUrl is OFF on purpose. Email pre-fetchers (link scanners in
+ * inbox providers) do a headless GET on invite/reset links; with auto-detect
+ * on, that GET consumes the single-use token before the human ever clicks,
+ * leaving the real user with an "invalid/expired" error. Instead the
+ * accept-invite and reset-password pages read token_hash from the URL and only
+ * call verifyOtp when the user actually submits the form — a scanner never
+ * clicks, so the token survives for the real user.
  */
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: authStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectSessionInUrl: true,
+    detectSessionInUrl: false,
   },
 })

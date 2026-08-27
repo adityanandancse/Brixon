@@ -22,7 +22,9 @@ interface SavedArticle {
 }
 
 function toStockStatus(value: string): StockStatus {
-  return value === 'in_stock' || value === 'low' ? value : 'out'
+  if (value === 'in_stock') return 'in_stock'
+  if (value === 'held' || value === 'low') return 'held'
+  return 'sold_out'
 }
 
 function SavedScreen() {
@@ -125,66 +127,74 @@ function SavedView() {
     )
   }
 
-  const outOfStock = articles.filter((a) => a.stock_status === 'out')
+  const outOfStock = articles.filter(
+    (a) => a.stock_status === 'sold_out' || a.stock_status === 'out',
+  )
 
   return (
     <BuyerShell eyebrow="BOOKMARKED" title="Saved" activeTab="saved">
       <div className="space-y-8">
         {loading ? (
-            <p className="font-mono text-xs uppercase tracking-widest text-thread">
-              Loading…
-            </p>
+            <SavedSkeleton rows={4} />
           ) : error ? (
-            <p className="rounded-xl border border-selvedge bg-cloth px-4 py-6 text-center font-grotesk text-sm text-out">
-              {error}
-            </p>
+            <div className="py-16 text-center">
+              <p className="font-grotesk text-sm text-out">{error}</p>
+            </div>
           ) : articles.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <p className="font-fraunces text-xl text-ink">
-                No saved articles yet
+              <p className="font-fraunces text-xl text-ink">Nothing saved yet</p>
+              <p className="max-w-xs font-grotesk text-sm text-ink-soft">
+                Articles you save will appear here, ready to enquire when you
+                are.
               </p>
               <button
                 type="button"
-                onClick={() => void navigate({ to: '/', search: {} })}
-                className="font-mono text-xs uppercase tracking-widest text-indigo hover:underline"
+                onClick={() => void navigate({ to: '/catalogue', search: {} })}
+                className="mt-1 font-mono text-xs uppercase tracking-widest text-indigo hover:underline"
               >
                 Browse the catalogue
               </button>
             </div>
           ) : (
             <>
-              {/* SAVED LIST */}
-              <section className="space-y-2">
-                {articles.map((article) => (
-                  <div
-                    key={article.article_no}
-                    className="flex items-center gap-2"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <ArticleRow
-                        articleNo={article.article_no}
-                        name={article.name}
-                        totalMetres={article.total_metres}
-                        status={toStockStatus(article.stock_status)}
-                        swatchSeed={article.article_no}
-                        imageUrl={article.image_url}
-                        onClick={() => openArticle(article.article_no)}
+              {/* SAVED LEDGER — a continuous hairline-divided list */}
+              <section className="space-y-4">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+                  {articles.length}{' '}
+                  {articles.length === 1 ? 'article' : 'articles'} · saved
+                </h2>
+                <div className="border-t border-selvedge [&>div:last-child]:border-b-0 [&>div:last-child>div:first-child>button]:border-b-0">
+                  {articles.map((article) => (
+                    <div
+                      key={article.article_no}
+                      className="flex items-center gap-1 border-b border-selvedge"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <ArticleRow
+                          articleNo={article.article_no}
+                          name={article.name}
+                          totalMetres={article.total_metres}
+                          status={toStockStatus(article.stock_status)}
+                          swatchSeed={article.article_no}
+                          imageUrl={article.image_url}
+                          onClick={() => openArticle(article.article_no)}
+                        />
+                      </div>
+                      <IconButton
+                        icon={<Heart size={18} fill="currentColor" />}
+                        ariaLabel={`Remove ${article.article_no} from saved`}
+                        variant="outline"
+                        onClick={() => unsave(article.article_no)}
                       />
                     </div>
-                    <IconButton
-                      icon={<Heart size={18} fill="currentColor" />}
-                      ariaLabel={`Remove ${article.article_no} from saved`}
-                      variant="outline"
-                      onClick={() => unsave(article.article_no)}
-                    />
-                  </div>
-                ))}
+                  ))}
+                </div>
               </section>
 
               {/* BACK-IN-STOCK ALERTS */}
               {outOfStock.length > 0 ? (
                 <section className="space-y-3">
-                  <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+                  <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                     Back-in-stock alerts
                   </h2>
                   <div className="space-y-2">
@@ -223,5 +233,32 @@ function SavedView() {
           )}
       </div>
     </BuyerShell>
+  )
+}
+
+/**
+ * Loading placeholder that mirrors the saved row silhouette (thumb + two lines +
+ * trailing action) so the ledger holds its shape while saves resolve.
+ */
+function SavedSkeleton({ rows }: { rows: number }) {
+  return (
+    <section className="space-y-4">
+      <div className="h-3 w-28 animate-pulse rounded bg-selvedge/50" />
+      <div className="border-t border-selvedge [&>div:last-child]:border-b-0">
+        {Array.from({ length: rows }).map((_, i) => (
+          <div
+            key={i}
+            className="flex w-full items-center gap-3 border-b border-selvedge px-2 py-3"
+          >
+            <div className="h-16 w-16 flex-shrink-0 animate-pulse rounded-lg bg-selvedge/60" />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-selvedge/60" />
+              <div className="h-3 w-1/3 animate-pulse rounded bg-selvedge/40" />
+            </div>
+            <div className="h-9 w-9 flex-shrink-0 animate-pulse rounded-lg bg-selvedge/40" />
+          </div>
+        ))}
+      </div>
+    </section>
   )
 }

@@ -28,7 +28,7 @@ export default function Timeline({ events }: { events: TimelineEvent[] }) {
             </div>
             <div className={isLast ? '' : 'pb-5'}>
               <div
-                className={`font-grotesk text-sm ${
+                className={`font-mono text-[13px] ${
                   event.state === 'pending' ? 'text-thread' : 'text-ink'
                 } ${event.state === 'current' ? 'font-semibold' : ''}`}
               >

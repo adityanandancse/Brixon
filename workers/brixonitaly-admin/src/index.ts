@@ -212,7 +212,252 @@ app.post('/invite', async (c) => {
     return c.json({ error: 'buyer_id_missing' }, 502)
   }
 
-  return c.json({ ok: true, buyer_id: buyerId, invited_existing: invitedExisting })
+  // 3. Make sure a usable link actually reaches the invitee.
+  //    - Fresh address: /auth/v1/invite (above) already sent the branded
+  //      "Invite user" email — nothing more to do.
+  //    - Already-registered address: /auth/v1/invite sends NOTHING for an
+  //      existing user, so without this they'd get silent nothing. Send a
+  //      Supabase-managed recovery email (the same transactional mechanism
+  //      /force-reset uses) so they receive a working link to set a password
+  //      and reach the app. Landing on /reset-password mirrors force-reset.
+  let recoverySent = false
+  if (invitedExisting) {
+    const recoverRedirect = `${appUrl}/reset-password`
+    const recover = await adminFetch(
+      c.env,
+      `/auth/v1/recover?redirect_to=${encodeURIComponent(recoverRedirect)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      },
+    )
+    if (!recover.ok) {
+      // The buyer row is linked, but no link went out. Report the failure
+      // honestly rather than a false success, so the admin can retry.
+      return c.json(
+        {
+          error: 'recovery_send_failed',
+          detail: await errorSnippet(recover),
+          buyer_id: buyerId,
+          invited_existing: true,
+        },
+        502,
+      )
+    }
+    recoverySent = true
+  }
+
+  return c.json({
+    ok: true,
+    buyer_id: buyerId,
+    invited_existing: invitedExisting,
+    recovery_sent: recoverySent,
+  })
+})
+
+// -------------------------------------------------------------
+// POST /invite-admin
+// Body: { email, name, role?, permissions: { view_reports, manage_orders,
+//         manage_pricing, manage_discounts, manage_buyers, edit_billing,
+//         manage_catalogue, manage_rm, manage_admins } }
+// Owner/manage_admins only. Mirrors POST /invite: sends the branded Supabase
+// invite email via /auth/v1/invite (which also creates the auth user), then
+// upserts a linked brixon_admins row keyed on id = the auth user id. The role
+// is FORCED to a non-owner value — an owner is never created here.
+// -------------------------------------------------------------
+
+// The nine granular permission flags, mapping request keys → perm_* columns.
+const ADMIN_PERMISSION_KEYS = [
+  'view_reports',
+  'manage_orders',
+  'manage_pricing',
+  'manage_discounts',
+  'manage_buyers',
+  'edit_billing',
+  'manage_catalogue',
+  'manage_rm',
+  'manage_admins',
+] as const
+
+app.post('/invite-admin', async (c) => {
+  // Gate: only an owner or an admin with perm_manage_admins may create staff.
+  const adminUserId = c.get('adminUserId')
+  const gateResp = await adminFetch(
+    c.env,
+    `/rest/v1/brixon_admins?id=eq.${encodeURIComponent(adminUserId)}&select=role,perm_manage_admins`,
+    { method: 'GET' },
+  )
+  if (!gateResp.ok) {
+    return c.json({ error: 'permission_check_failed', detail: await errorSnippet(gateResp) }, 502)
+  }
+  const gateRows = (await gateResp.json()) as Array<{
+    role: string | null
+    perm_manage_admins: boolean | null
+  }>
+  const caller = gateRows[0]
+  const callerCanManage =
+    caller && (caller.role === 'owner' || caller.perm_manage_admins === true)
+  if (!callerCanManage) {
+    return c.json({ error: 'forbidden' }, 403)
+  }
+
+  let body: {
+    email?: unknown
+    name?: unknown
+    role?: unknown
+    permissions?: unknown
+  }
+  try {
+    body = await c.req.json()
+  } catch {
+    return c.json({ error: 'invalid_json' }, 400)
+  }
+
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+
+  if (!email || !EMAIL_RE.test(email)) {
+    return c.json({ error: 'valid email required' }, 400)
+  }
+  if (!name) {
+    return c.json({ error: 'name required' }, 400)
+  }
+
+  // Never create an owner here: honour a provided non-owner role, else default
+  // to 'sales_desk'. An explicit 'owner' is coerced away.
+  const rawRole = typeof body.role === 'string' ? body.role.trim() : ''
+  const role = rawRole && rawRole !== 'owner' ? rawRole : 'sales_desk'
+
+  // Coerce the permission set into strict booleans (missing → false).
+  const permsInput = (body.permissions ?? {}) as Record<string, unknown>
+  const permColumns: Record<string, boolean> = {}
+  for (const key of ADMIN_PERMISSION_KEYS) {
+    permColumns[`perm_${key}`] = Boolean(permsInput[key])
+  }
+
+  // 1. Invite the user — creates the auth user AND sends the branded invite
+  //    email. They land on /reset-password to set a password. The display name
+  //    rides along as user metadata.
+  const appUrl = c.env.APP_URL ?? 'https://app.brixonitaly.com'
+  const redirectTo = `${appUrl}/reset-password`
+
+  const inviteResp = await adminFetch(
+    c.env,
+    `/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ email, data: { name } }),
+    },
+  )
+
+  let authUserId: string | null = null
+  let invitedExisting = false
+
+  if (inviteResp.ok) {
+    const invited = (await inviteResp.json()) as { id?: string }
+    authUserId = typeof invited.id === 'string' ? invited.id : null
+  } else {
+    // Already-registered address: look up the existing auth user so we can
+    // still (re)link their admin row instead of crashing.
+    const detail = await errorSnippet(inviteResp)
+    const looksLikeExists =
+      inviteResp.status >= 400 &&
+      inviteResp.status < 500 &&
+      /already|registered|exists/i.test(detail)
+
+    if (!looksLikeExists) {
+      return c.json({ error: 'invite_failed', detail }, 502)
+    }
+
+    invitedExisting = true
+    const lookup = await adminFetch(
+      c.env,
+      `/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
+      { method: 'GET' },
+    )
+    if (lookup.ok) {
+      const lookupBody = (await lookup.json()) as {
+        users?: Array<{ id?: string; email?: string }>
+      }
+      const match = (lookupBody.users ?? []).find(
+        (u) => (u.email ?? '').toLowerCase() === email,
+      )
+      authUserId = typeof match?.id === 'string' ? match.id : null
+    }
+
+    if (!authUserId) {
+      return c.json({ error: 'user_already_exists' }, 409)
+    }
+  }
+
+  if (!authUserId) {
+    return c.json({ error: 'auth_user_missing_id' }, 502)
+  }
+
+  // 2. Upsert the admin row keyed on id = the auth user id, so a re-invite
+  //    relinks instead of creating a duplicate.
+  const upsertResp = await adminFetch(
+    c.env,
+    '/rest/v1/brixon_admins?on_conflict=id',
+    {
+      method: 'POST',
+      headers: {
+        Prefer: 'return=representation,resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        id: authUserId,
+        email,
+        name,
+        role,
+        ...permColumns,
+      }),
+    },
+  )
+  if (!upsertResp.ok) {
+    return c.json({ error: 'admin_insert_failed', detail: await errorSnippet(upsertResp) }, 502)
+  }
+  const rows = (await upsertResp.json()) as Array<{ id: string }>
+  const adminId = rows[0]?.id
+  if (!adminId) {
+    return c.json({ error: 'admin_id_missing' }, 502)
+  }
+
+  // 3. Make sure a usable link actually reaches the invitee.
+  //    - Fresh address: /auth/v1/invite already sent the branded email.
+  //    - Already-registered address: /auth/v1/invite sends NOTHING for an
+  //      existing user, so send a Supabase-managed recovery email (the same
+  //      mechanism /force-reset uses) landing on /reset-password.
+  let recoverySent = false
+  if (invitedExisting) {
+    const recoverRedirect = `${appUrl}/reset-password`
+    const recover = await adminFetch(
+      c.env,
+      `/auth/v1/recover?redirect_to=${encodeURIComponent(recoverRedirect)}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      },
+    )
+    if (!recover.ok) {
+      return c.json(
+        {
+          error: 'recovery_send_failed',
+          detail: await errorSnippet(recover),
+          admin_id: adminId,
+          invited_existing: true,
+        },
+        502,
+      )
+    }
+    recoverySent = true
+  }
+
+  return c.json({
+    ok: true,
+    admin_id: adminId,
+    invited_existing: invitedExisting,
+    recovery_sent: recoverySent,
+  })
 })
 
 // -------------------------------------------------------------

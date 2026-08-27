@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  BarChart3,
   ClipboardList,
+  IndianRupee,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
+  PlusCircle,
+  ShieldCheck,
+  ShoppingCart,
   Users,
   X,
 } from 'lucide-react'
@@ -17,21 +22,60 @@ import type { AdminTabKey } from './AdminTabBar'
 import Avatar from './Avatar'
 import IconButton from './IconButton'
 import { useAuth } from '../lib/auth'
+import { useAdminPermissions } from '../lib/admin-permissions'
+import type { AdminPermissions } from '../lib/admin-permissions'
 
-type AdminTo = '/admin' | '/admin/enquiries' | '/admin/buyers' | '/admin/articles'
+type AdminTo =
+  | '/admin'
+  | '/admin/enquiries'
+  | '/admin/orders'
+  | '/admin/create-order'
+  | '/admin/buyers'
+  | '/admin/articles'
+  | '/admin/pricing'
+  | '/admin/reports'
+  | '/admin/admins'
 
-const NAV: { key: AdminTabKey; label: string; icon: LucideIcon }[] = [
+// `perm` gates a nav entry behind a permission; entries without one (dashboard,
+// enquiries) are core and always shown. Buyers is a mix, so any of its three
+// sub-permissions is enough to reach the screen.
+const NAV: {
+  key: AdminTabKey
+  label: string
+  icon: LucideIcon
+  perm?: (p: AdminPermissions) => boolean
+}[] = [
   { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { key: 'enquiries', label: 'Enquiries', icon: ClipboardList },
-  { key: 'buyers', label: 'Buyers', icon: Users },
-  { key: 'articles', label: 'Catalogue', icon: Package },
+  { key: 'orders', label: 'Orders', icon: ShoppingCart, perm: (p) => p.manage_orders },
+  {
+    key: 'create-order',
+    label: 'Create order',
+    icon: PlusCircle,
+    perm: (p) => p.manage_orders,
+  },
+  {
+    key: 'buyers',
+    label: 'Buyers',
+    icon: Users,
+    perm: (p) => p.manage_buyers || p.edit_billing || p.manage_discounts,
+  },
+  { key: 'articles', label: 'Catalogue', icon: Package, perm: (p) => p.manage_catalogue },
+  { key: 'pricing', label: 'Pricing', icon: IndianRupee, perm: (p) => p.manage_pricing },
+  { key: 'reports', label: 'Reports', icon: BarChart3, perm: (p) => p.view_reports },
+  { key: 'admins', label: 'Admins', icon: ShieldCheck, perm: (p) => p.manage_admins },
 ]
 
 const TAB_TO: Record<AdminTabKey, AdminTo> = {
   dashboard: '/admin',
   enquiries: '/admin/enquiries',
+  orders: '/admin/orders',
+  'create-order': '/admin/create-order',
   buyers: '/admin/buyers',
   articles: '/admin/articles',
+  pricing: '/admin/pricing',
+  reports: '/admin/reports',
+  admins: '/admin/admins',
 }
 
 /**
@@ -55,8 +99,14 @@ export default function AdminShell({
 }) {
   const navigate = useNavigate()
   const { user, identity, signOut } = useAuth()
+  const permissions = useAdminPermissions()
   const role = identity?.kind === 'admin' ? identity.role : 'admin'
   const email = user?.email ?? 'Desk'
+
+  // Only show nav entries the admin is permitted for. While permissions load
+  // everything gated reads false, so restricted tabs never flash into view.
+  const visibleNav = NAV.filter((item) => !item.perm || item.perm(permissions))
+  const visibleKeys = visibleNav.map((item) => item.key)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,7 +140,7 @@ export default function AdminShell({
   return (
     <div className="min-h-dvh bg-paper">
       {/* FIXED TOP BAR */}
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper">
+      <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
           <IconButton
             icon={<Menu size={20} />}
@@ -101,7 +151,7 @@ export default function AdminShell({
 
           <div className="min-w-0 flex-1 text-center">
             {eyebrow ? (
-              <div className="font-mono text-[10px] uppercase tracking-widest text-thread">
+              <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                 {eyebrow}
               </div>
             ) : null}
@@ -119,6 +169,7 @@ export default function AdminShell({
               aria-label="Account menu"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
+              className="-mr-1.5 flex items-center justify-center rounded-full p-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               <Avatar name={email} size="sm" />
             </button>
@@ -132,7 +183,7 @@ export default function AdminShell({
                   <div className="truncate font-grotesk text-sm text-ink">
                     {email}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest text-thread">
+                  <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                     {role}
                   </div>
                 </div>
@@ -158,7 +209,11 @@ export default function AdminShell({
       {/* FIXED BOTTOM TAB BAR */}
       <div className="fixed inset-x-0 bottom-0 z-30">
         <div className="mx-auto max-w-4xl">
-          <AdminTabBar active={activeTab} onTabChange={goTab} />
+          <AdminTabBar
+            active={activeTab}
+            onTabChange={goTab}
+            visibleKeys={visibleKeys}
+          />
         </div>
       </div>
 
@@ -185,7 +240,7 @@ export default function AdminShell({
           <div className="flex items-center justify-between border-b border-selvedge px-5 py-4">
             <div className="flex items-center gap-2">
               <BrixonLogo size="sm" />
-              <span className="rounded-md bg-indigo px-2 py-0.5 font-mono text-[10px] uppercase tracking-widest text-cloth">
+              <span className="rounded-lg bg-indigo px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-cloth">
                 Desk
               </span>
             </div>
@@ -198,7 +253,7 @@ export default function AdminShell({
           </div>
 
           <nav className="flex-1 space-y-1 p-3">
-            {NAV.map(({ key, label, icon: Icon }) => {
+            {visibleNav.map(({ key, label, icon: Icon }) => {
               const isActive = key === activeTab
               return (
                 <button

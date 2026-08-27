@@ -202,14 +202,14 @@ function DesignSystem() {
 
             <div className="flex flex-wrap gap-6">
               <StatusPill status="in_stock" />
-              <StatusPill status="low" />
-              <StatusPill status="out" />
+              <StatusPill status="held" />
+              <StatusPill status="sold_out" />
             </div>
 
             <div className="space-y-2">
               <ArticleRow articleNo="710" name="Cotton Twill" totalMetres={51.9} status="in_stock" lotCount={6} swatchSeed="710" />
-              <ArticleRow articleNo="204" name="Herringbone Wool" totalMetres={12.4} status="low" lotCount={2} swatchSeed="204" />
-              <ArticleRow articleNo="880" name="Linen Canvas" totalMetres={0} status="out" swatchSeed="880" />
+              <ArticleRow articleNo="204" name="Herringbone Wool" totalMetres={12.4} status="held" lotCount={2} swatchSeed="204" />
+              <ArticleRow articleNo="880" name="Linen Canvas" totalMetres={0} status="sold_out" swatchSeed="880" />
             </div>
 
             <StockStrip totalMetres={total} sizes={lots} />

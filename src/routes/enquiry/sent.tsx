@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Check } from 'lucide-react'
-import GhostButton from '../../components/GhostButton'
+import PrimaryButton from '../../components/PrimaryButton'
 import RequireBuyer from '../../lib/require-buyer'
 import { supabase } from '../../lib/supabase'
 
@@ -51,30 +50,49 @@ function EnquirySentView() {
 
   const viewEnquiry = () => {
     if (id) void navigate({ to: '/enquiries/$id', params: { id } })
-    else void navigate({ to: '/', search: {} })
+    else void navigate({ to: '/catalogue', search: {} })
   }
 
+  const browse = () => void navigate({ to: '/catalogue', search: {} })
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-paper px-6 text-center">
-      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-indigo text-cloth">
-        <Check size={36} strokeWidth={2.5} />
-      </div>
-
-      <div className="space-y-2">
-        <h1 className="font-fraunces text-3xl text-ink">Enquiry sent</h1>
-        <p className="max-w-xs font-grotesk text-sm text-ink-soft">
-          The Brixon desk has it. You'll get a push the moment it's quoted.
-        </p>
-      </div>
-
-      {chip ? (
-        <div className="rounded-lg border border-selvedge bg-cloth px-4 py-2 font-mono text-xs uppercase tracking-widest text-ink">
-          Ref · {chip}
+    <div className="min-h-screen bg-paper">
+      <div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-7 px-6 text-center">
+        <div className="space-y-3">
+          <div className="font-mono text-[11px] uppercase tracking-[0.25em] text-thread">
+            Delivered to the desk
+          </div>
+          <h1 className="font-fraunces text-3xl font-normal tracking-tight text-ink">
+            Enquiry sent
+          </h1>
+          <p className="mx-auto max-w-xs font-grotesk text-sm text-ink-soft">
+            The Brixon desk has it. You'll get a push the moment it's quoted.
+          </p>
         </div>
-      ) : null}
 
-      <div className="pt-2 [&>button]:w-full">
-        <GhostButton onClick={viewEnquiry}>View enquiry</GhostButton>
+        {chip ? (
+          <div className="inline-flex items-center gap-2 rounded-lg border border-selvedge bg-cloth px-4 py-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-thread">
+              Ref
+            </span>
+            <span className="font-mono text-sm font-bold tracking-wide text-ink">
+              {chip}
+            </span>
+          </div>
+        ) : null}
+
+        <div className="flex w-full max-w-xs flex-col items-center gap-4 pt-2">
+          <div className="w-full [&>button]:w-full">
+            <PrimaryButton onClick={viewEnquiry}>View enquiry</PrimaryButton>
+          </div>
+          <button
+            type="button"
+            onClick={browse}
+            className="font-mono text-xs uppercase tracking-[0.2em] text-indigo hover:underline"
+          >
+            Back to catalogue
+          </button>
+        </div>
       </div>
     </div>
   )

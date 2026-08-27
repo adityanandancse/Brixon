@@ -14,6 +14,7 @@
   --color-indigo: #2C3C63;
   --color-indigo-ink: #1E2B49;
   --color-indigo-wash: #E7EAF2;
+  --color-gold: #B8960C;
   --color-avail: #4E7A5C;
   --color-low: #B07A34;
   --color-out: #A8503E;
@@ -25,4 +26,51 @@
   --font-fraunces: "Fraunces Variable", serif;
   --font-grotesk: "Schibsted Grotesk Variable", sans-serif;
   --font-mono: "JetBrains Mono Variable", monospace;
+}
+
+/* Device safe-area insets (iPhone notch / home indicator). These add to any
+   existing padding, so fixed bars clear the home indicator on notched devices
+   and are unchanged on everything else. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Native barcode scanning (@capacitor-mlkit/barcode-scanning): the camera
+   preview is rendered *behind* the WebView, so the WebView stack must be
+   transparent for it to show through. Toggled on <html> only while a native
+   scan is running; removed the moment we stop/leave the screen. No effect in
+   the browser (the class is never added there). */
+html.scanner-active,
+html.scanner-active body {
+  background: transparent !important;
+}
+
+/* Web barcode scanning (html5-qrcode): it injects a <video> and sizes it from
+   the reader element's width via an inline style. Force the preview to fill the
+   full-screen reader so it shows behind the viewfinder brackets rather than
+   rendering at its computed (often tiny) intrinsic size. */
+#brixon-scan-reader video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover;
+}
+
+/* Public marketing site — scroll reveal. Content is fully visible by default
+   (and with JavaScript disabled, so the legal pages stay crawlable/readable);
+   the fade-and-rise is layered on only when JS is present and the visitor
+   hasn't asked to reduce motion. The `js` class is set by an inline script in
+   the document head before first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  html.js .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
 }

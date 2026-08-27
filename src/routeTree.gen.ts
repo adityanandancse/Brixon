@@ -9,27 +9,45 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ScanRouteImport } from './routes/scan'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RefundRouteImport } from './routes/refund'
 import { Route as ProfileRouteImport } from './routes/profile'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as FabricsRouteImport } from './routes/fabrics'
+import { Route as ContactRouteImport } from './routes/contact'
+import { Route as CatalogueRouteImport } from './routes/catalogue'
 import { Route as AcceptInviteRouteImport } from './routes/accept-invite'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as EnquiryIndexRouteImport } from './routes/enquiry/index'
 import { Route as EnquiriesIndexRouteImport } from './routes/enquiries/index'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as OrderConfirmedRouteImport } from './routes/order/confirmed'
+import { Route as OrderBulkConfirmedRouteImport } from './routes/order/bulk-confirmed'
 import { Route as EnquirySentRouteImport } from './routes/enquiry/sent'
 import { Route as EnquiriesIdRouteImport } from './routes/enquiries/$id'
 import { Route as DevDesignRouteImport } from './routes/dev/design'
 import { Route as ArticleIdRouteImport } from './routes/article.$id'
+import { Route as AdminReportsIndexRouteImport } from './routes/admin/reports/index'
+import { Route as AdminPricingIndexRouteImport } from './routes/admin/pricing/index'
+import { Route as AdminOrdersIndexRouteImport } from './routes/admin/orders/index'
 import { Route as AdminEnquiriesIndexRouteImport } from './routes/admin/enquiries/index'
+import { Route as AdminCreateOrderIndexRouteImport } from './routes/admin/create-order/index'
 import { Route as AdminBuyersIndexRouteImport } from './routes/admin/buyers/index'
 import { Route as AdminArticlesIndexRouteImport } from './routes/admin/articles/index'
+import { Route as AdminAdminsIndexRouteImport } from './routes/admin/admins/index'
 import { Route as AdminEnquiriesIdRouteImport } from './routes/admin/enquiries/$id'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScanRoute = ScanRouteImport.update({
   id: '/scan',
   path: '/scan',
@@ -45,9 +63,19 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RefundRoute = RefundRouteImport.update({
+  id: '/refund',
+  path: '/refund',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProfileRoute = ProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -58,6 +86,21 @@ const LoginRoute = LoginRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FabricsRoute = FabricsRouteImport.update({
+  id: '/fabrics',
+  path: '/fabrics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ContactRoute = ContactRouteImport.update({
+  id: '/contact',
+  path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CatalogueRoute = CatalogueRouteImport.update({
+  id: '/catalogue',
+  path: '/catalogue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AcceptInviteRoute = AcceptInviteRouteImport.update({
@@ -90,6 +133,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrderConfirmedRoute = OrderConfirmedRouteImport.update({
+  id: '/order/confirmed',
+  path: '/order/confirmed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderBulkConfirmedRoute = OrderBulkConfirmedRouteImport.update({
+  id: '/order/bulk-confirmed',
+  path: '/order/bulk-confirmed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EnquirySentRoute = EnquirySentRouteImport.update({
   id: '/enquiry/sent',
   path: '/enquiry/sent',
@@ -110,9 +163,29 @@ const ArticleIdRoute = ArticleIdRouteImport.update({
   path: '/article/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminReportsIndexRoute = AdminReportsIndexRouteImport.update({
+  id: '/admin/reports/',
+  path: '/admin/reports/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPricingIndexRoute = AdminPricingIndexRouteImport.update({
+  id: '/admin/pricing/',
+  path: '/admin/pricing/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminOrdersIndexRoute = AdminOrdersIndexRouteImport.update({
+  id: '/admin/orders/',
+  path: '/admin/orders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminEnquiriesIndexRoute = AdminEnquiriesIndexRouteImport.update({
   id: '/admin/enquiries/',
   path: '/admin/enquiries/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminCreateOrderIndexRoute = AdminCreateOrderIndexRouteImport.update({
+  id: '/admin/create-order/',
+  path: '/admin/create-order/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminBuyersIndexRoute = AdminBuyersIndexRouteImport.update({
@@ -125,6 +198,11 @@ const AdminArticlesIndexRoute = AdminArticlesIndexRouteImport.update({
   path: '/admin/articles/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminAdminsIndexRoute = AdminAdminsIndexRouteImport.update({
+  id: '/admin/admins/',
+  path: '/admin/admins/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminEnquiriesIdRoute = AdminEnquiriesIdRouteImport.update({
   id: '/admin/enquiries/$id',
   path: '/admin/enquiries/$id',
@@ -135,68 +213,107 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/catalogue': typeof CatalogueRoute
+  '/contact': typeof ContactRoute
+  '/fabrics': typeof FabricsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/saved': typeof SavedRoute
   '/scan': typeof ScanRoute
+  '/terms': typeof TermsRoute
   '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
   '/enquiries/$id': typeof EnquiriesIdRoute
   '/enquiry/sent': typeof EnquirySentRoute
+  '/order/bulk-confirmed': typeof OrderBulkConfirmedRoute
+  '/order/confirmed': typeof OrderConfirmedRoute
   '/admin/': typeof AdminIndexRoute
   '/enquiries/': typeof EnquiriesIndexRoute
   '/enquiry/': typeof EnquiryIndexRoute
   '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/admins/': typeof AdminAdminsIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/buyers/': typeof AdminBuyersIndexRoute
+  '/admin/create-order/': typeof AdminCreateOrderIndexRoute
   '/admin/enquiries/': typeof AdminEnquiriesIndexRoute
+  '/admin/orders/': typeof AdminOrdersIndexRoute
+  '/admin/pricing/': typeof AdminPricingIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/catalogue': typeof CatalogueRoute
+  '/contact': typeof ContactRoute
+  '/fabrics': typeof FabricsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/saved': typeof SavedRoute
   '/scan': typeof ScanRoute
+  '/terms': typeof TermsRoute
   '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
   '/enquiries/$id': typeof EnquiriesIdRoute
   '/enquiry/sent': typeof EnquirySentRoute
+  '/order/bulk-confirmed': typeof OrderBulkConfirmedRoute
+  '/order/confirmed': typeof OrderConfirmedRoute
   '/admin': typeof AdminIndexRoute
   '/enquiries': typeof EnquiriesIndexRoute
   '/enquiry': typeof EnquiryIndexRoute
   '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/admins': typeof AdminAdminsIndexRoute
   '/admin/articles': typeof AdminArticlesIndexRoute
   '/admin/buyers': typeof AdminBuyersIndexRoute
+  '/admin/create-order': typeof AdminCreateOrderIndexRoute
   '/admin/enquiries': typeof AdminEnquiriesIndexRoute
+  '/admin/orders': typeof AdminOrdersIndexRoute
+  '/admin/pricing': typeof AdminPricingIndexRoute
+  '/admin/reports': typeof AdminReportsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/accept-invite': typeof AcceptInviteRoute
+  '/catalogue': typeof CatalogueRoute
+  '/contact': typeof ContactRoute
+  '/fabrics': typeof FabricsRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
+  '/privacy': typeof PrivacyRoute
   '/profile': typeof ProfileRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/saved': typeof SavedRoute
   '/scan': typeof ScanRoute
+  '/terms': typeof TermsRoute
   '/article/$id': typeof ArticleIdRoute
   '/dev/design': typeof DevDesignRoute
   '/enquiries/$id': typeof EnquiriesIdRoute
   '/enquiry/sent': typeof EnquirySentRoute
+  '/order/bulk-confirmed': typeof OrderBulkConfirmedRoute
+  '/order/confirmed': typeof OrderConfirmedRoute
   '/admin/': typeof AdminIndexRoute
   '/enquiries/': typeof EnquiriesIndexRoute
   '/enquiry/': typeof EnquiryIndexRoute
   '/admin/enquiries/$id': typeof AdminEnquiriesIdRoute
+  '/admin/admins/': typeof AdminAdminsIndexRoute
   '/admin/articles/': typeof AdminArticlesIndexRoute
   '/admin/buyers/': typeof AdminBuyersIndexRoute
+  '/admin/create-order/': typeof AdminCreateOrderIndexRoute
   '/admin/enquiries/': typeof AdminEnquiriesIndexRoute
+  '/admin/orders/': typeof AdminOrdersIndexRoute
+  '/admin/pricing/': typeof AdminPricingIndexRoute
+  '/admin/reports/': typeof AdminReportsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -204,94 +321,153 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/accept-invite'
+    | '/catalogue'
+    | '/contact'
+    | '/fabrics'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/profile'
+    | '/refund'
     | '/reset-password'
     | '/saved'
     | '/scan'
+    | '/terms'
     | '/article/$id'
     | '/dev/design'
     | '/enquiries/$id'
     | '/enquiry/sent'
+    | '/order/bulk-confirmed'
+    | '/order/confirmed'
     | '/admin/'
     | '/enquiries/'
     | '/enquiry/'
     | '/admin/enquiries/$id'
+    | '/admin/admins/'
     | '/admin/articles/'
     | '/admin/buyers/'
+    | '/admin/create-order/'
     | '/admin/enquiries/'
+    | '/admin/orders/'
+    | '/admin/pricing/'
+    | '/admin/reports/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/accept-invite'
+    | '/catalogue'
+    | '/contact'
+    | '/fabrics'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/profile'
+    | '/refund'
     | '/reset-password'
     | '/saved'
     | '/scan'
+    | '/terms'
     | '/article/$id'
     | '/dev/design'
     | '/enquiries/$id'
     | '/enquiry/sent'
+    | '/order/bulk-confirmed'
+    | '/order/confirmed'
     | '/admin'
     | '/enquiries'
     | '/enquiry'
     | '/admin/enquiries/$id'
+    | '/admin/admins'
     | '/admin/articles'
     | '/admin/buyers'
+    | '/admin/create-order'
     | '/admin/enquiries'
+    | '/admin/orders'
+    | '/admin/pricing'
+    | '/admin/reports'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/accept-invite'
+    | '/catalogue'
+    | '/contact'
+    | '/fabrics'
     | '/forgot-password'
     | '/login'
+    | '/privacy'
     | '/profile'
+    | '/refund'
     | '/reset-password'
     | '/saved'
     | '/scan'
+    | '/terms'
     | '/article/$id'
     | '/dev/design'
     | '/enquiries/$id'
     | '/enquiry/sent'
+    | '/order/bulk-confirmed'
+    | '/order/confirmed'
     | '/admin/'
     | '/enquiries/'
     | '/enquiry/'
     | '/admin/enquiries/$id'
+    | '/admin/admins/'
     | '/admin/articles/'
     | '/admin/buyers/'
+    | '/admin/create-order/'
     | '/admin/enquiries/'
+    | '/admin/orders/'
+    | '/admin/pricing/'
+    | '/admin/reports/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AcceptInviteRoute: typeof AcceptInviteRoute
+  CatalogueRoute: typeof CatalogueRoute
+  ContactRoute: typeof ContactRoute
+  FabricsRoute: typeof FabricsRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
+  PrivacyRoute: typeof PrivacyRoute
   ProfileRoute: typeof ProfileRoute
+  RefundRoute: typeof RefundRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SavedRoute: typeof SavedRoute
   ScanRoute: typeof ScanRoute
+  TermsRoute: typeof TermsRoute
   ArticleIdRoute: typeof ArticleIdRoute
   DevDesignRoute: typeof DevDesignRoute
   EnquiriesIdRoute: typeof EnquiriesIdRoute
   EnquirySentRoute: typeof EnquirySentRoute
+  OrderBulkConfirmedRoute: typeof OrderBulkConfirmedRoute
+  OrderConfirmedRoute: typeof OrderConfirmedRoute
   AdminIndexRoute: typeof AdminIndexRoute
   EnquiriesIndexRoute: typeof EnquiriesIndexRoute
   EnquiryIndexRoute: typeof EnquiryIndexRoute
   AdminEnquiriesIdRoute: typeof AdminEnquiriesIdRoute
+  AdminAdminsIndexRoute: typeof AdminAdminsIndexRoute
   AdminArticlesIndexRoute: typeof AdminArticlesIndexRoute
   AdminBuyersIndexRoute: typeof AdminBuyersIndexRoute
+  AdminCreateOrderIndexRoute: typeof AdminCreateOrderIndexRoute
   AdminEnquiriesIndexRoute: typeof AdminEnquiriesIndexRoute
+  AdminOrdersIndexRoute: typeof AdminOrdersIndexRoute
+  AdminPricingIndexRoute: typeof AdminPricingIndexRoute
+  AdminReportsIndexRoute: typeof AdminReportsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/scan': {
       id: '/scan'
       path: '/scan'
@@ -313,11 +489,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/refund': {
+      id: '/refund'
+      path: '/refund'
+      fullPath: '/refund'
+      preLoaderRoute: typeof RefundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/profile': {
       id: '/profile'
       path: '/profile'
       fullPath: '/profile'
       preLoaderRoute: typeof ProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -332,6 +522,27 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fabrics': {
+      id: '/fabrics'
+      path: '/fabrics'
+      fullPath: '/fabrics'
+      preLoaderRoute: typeof FabricsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/contact': {
+      id: '/contact'
+      path: '/contact'
+      fullPath: '/contact'
+      preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/catalogue': {
+      id: '/catalogue'
+      path: '/catalogue'
+      fullPath: '/catalogue'
+      preLoaderRoute: typeof CatalogueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/accept-invite': {
@@ -376,6 +587,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/order/confirmed': {
+      id: '/order/confirmed'
+      path: '/order/confirmed'
+      fullPath: '/order/confirmed'
+      preLoaderRoute: typeof OrderConfirmedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order/bulk-confirmed': {
+      id: '/order/bulk-confirmed'
+      path: '/order/bulk-confirmed'
+      fullPath: '/order/bulk-confirmed'
+      preLoaderRoute: typeof OrderBulkConfirmedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/enquiry/sent': {
       id: '/enquiry/sent'
       path: '/enquiry/sent'
@@ -404,11 +629,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArticleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/reports/': {
+      id: '/admin/reports/'
+      path: '/admin/reports'
+      fullPath: '/admin/reports/'
+      preLoaderRoute: typeof AdminReportsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/pricing/': {
+      id: '/admin/pricing/'
+      path: '/admin/pricing'
+      fullPath: '/admin/pricing/'
+      preLoaderRoute: typeof AdminPricingIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/orders/': {
+      id: '/admin/orders/'
+      path: '/admin/orders'
+      fullPath: '/admin/orders/'
+      preLoaderRoute: typeof AdminOrdersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/enquiries/': {
       id: '/admin/enquiries/'
       path: '/admin/enquiries'
       fullPath: '/admin/enquiries/'
       preLoaderRoute: typeof AdminEnquiriesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/create-order/': {
+      id: '/admin/create-order/'
+      path: '/admin/create-order'
+      fullPath: '/admin/create-order/'
+      preLoaderRoute: typeof AdminCreateOrderIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/buyers/': {
@@ -425,6 +678,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminArticlesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/admins/': {
+      id: '/admin/admins/'
+      path: '/admin/admins'
+      fullPath: '/admin/admins/'
+      preLoaderRoute: typeof AdminAdminsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/enquiries/$id': {
       id: '/admin/enquiries/$id'
       path: '/admin/enquiries/$id'
@@ -439,23 +699,36 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AcceptInviteRoute: AcceptInviteRoute,
+  CatalogueRoute: CatalogueRoute,
+  ContactRoute: ContactRoute,
+  FabricsRoute: FabricsRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
+  PrivacyRoute: PrivacyRoute,
   ProfileRoute: ProfileRoute,
+  RefundRoute: RefundRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SavedRoute: SavedRoute,
   ScanRoute: ScanRoute,
+  TermsRoute: TermsRoute,
   ArticleIdRoute: ArticleIdRoute,
   DevDesignRoute: DevDesignRoute,
   EnquiriesIdRoute: EnquiriesIdRoute,
   EnquirySentRoute: EnquirySentRoute,
+  OrderBulkConfirmedRoute: OrderBulkConfirmedRoute,
+  OrderConfirmedRoute: OrderConfirmedRoute,
   AdminIndexRoute: AdminIndexRoute,
   EnquiriesIndexRoute: EnquiriesIndexRoute,
   EnquiryIndexRoute: EnquiryIndexRoute,
   AdminEnquiriesIdRoute: AdminEnquiriesIdRoute,
+  AdminAdminsIndexRoute: AdminAdminsIndexRoute,
   AdminArticlesIndexRoute: AdminArticlesIndexRoute,
   AdminBuyersIndexRoute: AdminBuyersIndexRoute,
+  AdminCreateOrderIndexRoute: AdminCreateOrderIndexRoute,
   AdminEnquiriesIndexRoute: AdminEnquiriesIndexRoute,
+  AdminOrdersIndexRoute: AdminOrdersIndexRoute,
+  AdminPricingIndexRoute: AdminPricingIndexRoute,
+  AdminReportsIndexRoute: AdminReportsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

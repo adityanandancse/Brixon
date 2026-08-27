@@ -30,7 +30,7 @@ export default function StockStrip({
         </div>
       </div>
 
-      <div className="mt-4 flex h-10 items-stretch gap-[3px]">
+      <div className="mt-4 flex h-13 items-stretch gap-[3px]">
         {sizes.map((size, i) => (
           <div
             key={i}
@@ -46,9 +46,6 @@ export default function StockStrip({
 
       <div className="mt-3 font-mono text-sm text-ink">
         lots: {sizes.join(' + ')}
-      </div>
-      <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.15em] text-thread">
-        Sizes shown; lot numbers stay with the desk
       </div>
     </div>
   )

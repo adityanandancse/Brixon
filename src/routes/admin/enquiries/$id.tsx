@@ -3,15 +3,19 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, X } from 'lucide-react'
 import AdminShell from '../../../components/AdminShell'
 import MessageBubble from '../../../components/MessageBubble'
+import Timeline from '../../../components/Timeline'
+import type { TimelineEvent } from '../../../components/Timeline'
 import Swatch from '../../../components/Swatch'
 import PrimaryButton from '../../../components/PrimaryButton'
 import GhostButton from '../../../components/GhostButton'
 import IconButton from '../../../components/IconButton'
 import EnquiryStatusBadge from '../../../components/EnquiryStatusBadge'
+import ProformaDownloadButton from '../../../components/ProformaDownloadButton'
 import RequireAdmin from '../../../lib/require-admin'
 import { useAuth } from '../../../lib/auth'
 import { supabase } from '../../../lib/supabase'
-import { clockTime, relativeDate } from '../../../lib/format'
+import { statusEventLabel } from '../../../lib/enquiry-status'
+import { clockTime, fullDateTime, relativeDate } from '../../../lib/format'
 
 export const Route = createFileRoute('/admin/enquiries/$id')({
   component: AdminEnquiryDetailScreen,
@@ -53,6 +57,12 @@ interface MessageRow {
   id: string
   sender: string
   body: string
+  created_at: string
+}
+
+interface StatusEventRow {
+  status: string
+  note: string | null
   created_at: string
 }
 
@@ -106,6 +116,7 @@ function AdminEnquiryDetailView() {
   const [ftoPartyNo, setFtoPartyNo] = useState<string | null>(null)
   const [lines, setLines] = useState<ArticleLine[]>([])
   const [messages, setMessages] = useState<MessageRow[]>([])
+  const [events, setEvents] = useState<StatusEventRow[]>([])
   // Whether a pending order already exists for this enquiry (blocks re-staging).
   const [pendingExists, setPendingExists] = useState(false)
 
@@ -147,28 +158,34 @@ function AdminEnquiryDetailView() {
       const enquiryHead = enquiry as EnquiryHead
       setHead(enquiryHead)
 
-      const [buyerRes, itemsRes, messagesRes, pendingRes] = await Promise.all([
-        supabase
-          .from('brixon_buyers')
-          .select('party_name, fto_party_no')
-          .eq('id', enquiryHead.buyer_id)
-          .maybeSingle(),
-        supabase
-          .from('brixon_enquiry_items')
-          .select('article_no, metres')
-          .eq('enquiry_id', id),
-        supabase
-          .from('brixon_enquiry_messages')
-          .select('id, sender, body, created_at')
-          .eq('enquiry_id', id)
-          .order('created_at', { ascending: true }),
-        // Has this enquiry already been staged for FTO? Blocks double-conversion.
-        supabase
-          .from('brixon_pending_orders')
-          .select('id')
-          .eq('enquiry_id', id)
-          .maybeSingle(),
-      ])
+      const [buyerRes, itemsRes, messagesRes, eventsRes, pendingRes] =
+        await Promise.all([
+          supabase
+            .from('brixon_buyers')
+            .select('party_name, fto_party_no')
+            .eq('id', enquiryHead.buyer_id)
+            .maybeSingle(),
+          supabase
+            .from('brixon_enquiry_items')
+            .select('article_no, metres')
+            .eq('enquiry_id', id),
+          supabase
+            .from('brixon_enquiry_messages')
+            .select('id, sender, body, created_at')
+            .eq('enquiry_id', id)
+            .order('created_at', { ascending: true }),
+          supabase
+            .from('brixon_enquiry_status_events')
+            .select('status, note, created_at')
+            .eq('enquiry_id', id)
+            .order('created_at', { ascending: true }),
+          // Has this enquiry already been staged for FTO? Blocks double-conversion.
+          supabase
+            .from('brixon_pending_orders')
+            .select('id')
+            .eq('enquiry_id', id)
+            .maybeSingle(),
+        ])
 
       if (!active) return
       if (buyerRes.data) {
@@ -177,6 +194,7 @@ function AdminEnquiryDetailView() {
       }
       setPendingExists(Boolean(pendingRes.data))
       setMessages((messagesRes.data ?? []) as MessageRow[])
+      setEvents((eventsRes.data ?? []) as StatusEventRow[])
 
       const items = (itemsRes.data ?? []) as {
         article_no: string
@@ -399,7 +417,7 @@ function AdminEnquiryDetailView() {
     return (
       <AdminShell eyebrow="Brixon Admin" title="Enquiry" activeTab="enquiries">
         <CenteredShell>
-          <span className="font-mono text-xs uppercase tracking-widest text-thread">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
             Loading…
           </span>
         </CenteredShell>
@@ -431,6 +449,12 @@ function AdminEnquiryDetailView() {
     )
   }
 
+  const timelineEvents: TimelineEvent[] = events.map((event, i) => ({
+    label: statusEventLabel(event.status),
+    timestamp: fullDateTime(event.created_at),
+    state: i === events.length - 1 ? 'current' : 'done',
+  }))
+
   return (
     <AdminShell
       eyebrow="Brixon Admin"
@@ -449,19 +473,34 @@ function AdminEnquiryDetailView() {
         </div>
 
         {/* ENQUIRY META */}
-        <div className="font-mono text-xs uppercase tracking-widest text-thread">
+        <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
           {partyName ?? '—'} · {ftoPartyNo ?? '—'} · {clockTime(head.created_at)}{' '}
           · {relativeDate(head.created_at)}
         </div>
 
+        {/* HISTORY — full lifecycle with date + time */}
+        {timelineEvents.length > 0 ? (
+          <section className="space-y-3 border-t border-selvedge pt-5">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              History
+            </h2>
+            <Timeline events={timelineEvents} />
+          </section>
+        ) : null}
+
+        {/* PROFORMA — desk-side, only once the order is placed */}
+        {head.status === 'ordered' ? (
+          <ProformaDownloadButton orderRef={head.enquiry_ref} variant="ghost" />
+        ) : null}
+
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           {/* ARTICLE LINES */}
           <div className="space-y-4">
-            <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
               Article lines
             </h2>
 
-            <div className="space-y-2">
+            <div className="border-t border-selvedge [&>div:last-child]:border-b-0">
               {lines.map((line) => {
                 const lots = (line.article?.lots ?? [])
                   .map(lotLabel)
@@ -470,7 +509,7 @@ function AdminEnquiryDetailView() {
                 return (
                   <div
                     key={line.article_no}
-                    className="flex items-start gap-3 rounded-xl border border-selvedge bg-cloth p-4"
+                    className="flex items-start gap-3 border-b border-selvedge px-1 py-3"
                   >
                     <Swatch seed={line.article_no} size="md" />
                     <div className="min-w-0 flex-1">
@@ -515,7 +554,7 @@ function AdminEnquiryDetailView() {
             {/* MESSAGE THREAD (buyer-right / desk-left, consistent with the buyer thread) */}
             {messages.length > 0 ? (
               <section className="space-y-3">
-                <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+                <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                   Conversation
                 </h2>
                 <div className="space-y-3 rounded-xl border border-selvedge bg-cloth p-4">
@@ -535,7 +574,7 @@ function AdminEnquiryDetailView() {
           {/* ACTION PANEL */}
           <div className="space-y-5">
             <section className="space-y-3 rounded-xl border border-selvedge bg-cloth p-4">
-              <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                 Quote per metre
               </h2>
               <div className="space-y-2">
@@ -548,6 +587,7 @@ function AdminEnquiryDetailView() {
                       {line.article_no}
                     </span>
                     <div className="flex items-center gap-1">
+                      <span className="font-mono text-xs text-thread">Rs.</span>
                       <input
                         type="text"
                         inputMode="decimal"
@@ -660,7 +700,7 @@ function AdminEnquiryDetailView() {
                 <div className="font-fraunces text-base text-ink">
                   {partyName ?? 'Unnamed party'}
                 </div>
-                <div className="mt-0.5 font-mono text-xs uppercase tracking-widest text-thread">
+                <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                   FTO party {ftoPartyNo ?? '—'}
                 </div>
                 {ftoPartyNo == null ? (
@@ -724,7 +764,7 @@ function AdminEnquiryDetailView() {
 
                 {/* GRAND TOTAL */}
                 <div className="flex items-center justify-between border-t border-selvedge px-1 pt-3">
-                  <span className="font-mono text-xs uppercase tracking-widest text-thread">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                     Order total
                   </span>
                   <span className="font-mono text-base font-bold text-ink">

@@ -16,6 +16,7 @@ import BrixonTabBar from './BrixonTabBar'
 import type { TabKey } from './BrixonTabBar'
 import Avatar from './Avatar'
 import IconButton from './IconButton'
+import { RelationshipManagerCompact } from './RelationshipManagerCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { navigateTab } from '../lib/tab-nav'
@@ -33,12 +34,13 @@ const NAV: { key: TabKey; label: string; icon: LucideIcon }[] = [
  * bottom tab bar. Screens supply their own eyebrow/title and content.
  */
 export default function BuyerShell({
-  eyebrow,
   title,
   activeTab,
   rightSlot,
   children,
 }: {
+  // Accepted for call-site compatibility but no longer rendered — the Brixon
+  // logo now occupies the header slot where the eyebrow text used to sit.
   eyebrow?: string
   title: string
   activeTab: TabKey
@@ -106,7 +108,7 @@ export default function BuyerShell({
   return (
     <div className="min-h-dvh bg-paper">
       {/* FIXED TOP BAR */}
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper">
+      <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper">
         <div className="mx-auto flex max-w-md items-center gap-3 px-4 py-3">
           <IconButton
             icon={<Menu size={20} />}
@@ -116,12 +118,10 @@ export default function BuyerShell({
           />
 
           <div className="min-w-0 flex-1 text-center">
-            {eyebrow ? (
-              <div className="font-mono text-[10px] uppercase tracking-widest text-thread">
-                {eyebrow}
-              </div>
-            ) : null}
-            <h1 className="truncate font-fraunces text-lg leading-tight text-ink">
+            <div className="flex justify-center">
+              <BrixonLogo size="md" />
+            </div>
+            <h1 className="mt-1 truncate font-fraunces text-sm leading-tight text-ink-soft">
               {title}
             </h1>
           </div>
@@ -135,6 +135,7 @@ export default function BuyerShell({
               aria-label="Account menu"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
+              className="-mr-1.5 flex items-center justify-center rounded-full p-1.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo/40 focus-visible:ring-offset-2 focus-visible:ring-offset-paper"
             >
               <Avatar name={displayName} size="sm" />
             </button>
@@ -229,6 +230,8 @@ export default function BuyerShell({
               )
             })}
           </nav>
+
+          <RelationshipManagerCompact />
 
           <div className="border-t border-selvedge p-3">
             <button

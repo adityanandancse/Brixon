@@ -19,7 +19,7 @@ export default function StepperInput({
         type="button"
         aria-label="Decrease"
         onClick={() => onChange(clamp(value - step))}
-        className="flex h-11 w-11 items-center justify-center text-ink-soft transition hover:bg-indigo-wash disabled:opacity-40"
+        className="flex h-11 w-11 items-center justify-center rounded-l-lg text-ink-soft transition hover:bg-indigo-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo/40 disabled:opacity-40"
         disabled={value <= min}
       >
         <Minus size={18} />
@@ -31,7 +31,7 @@ export default function StepperInput({
         type="button"
         aria-label="Increase"
         onClick={() => onChange(clamp(value + step))}
-        className="flex h-11 w-11 items-center justify-center text-ink-soft transition hover:bg-indigo-wash"
+        className="flex h-11 w-11 items-center justify-center rounded-r-lg text-ink-soft transition hover:bg-indigo-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo/40"
       >
         <Plus size={18} />
       </button>

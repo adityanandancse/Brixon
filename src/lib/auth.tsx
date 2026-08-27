@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { clearRecentlyViewed } from './recently-viewed'
 
 /**
  * Resolved account identity, determined only AFTER a user is authenticated.
@@ -130,9 +131,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    // Capture the buyer id before identity is torn down, then wipe their
+    // device-local recently-viewed so the next buyer on this device starts
+    // clean. Best-effort — a storage hiccup must not block sign-out.
+    const buyerId = identity?.kind === 'buyer' ? identity.buyerId : null
     await supabase.auth.signOut()
+    if (buyerId) {
+      try {
+        await clearRecentlyViewed(buyerId)
+      } catch {
+        // ignore — sign-out still proceeds
+      }
+    }
     setIdentity(null)
-  }, [])
+  }, [identity])
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -158,7 +170,11 @@ export function useAuth(): AuthContextValue {
   return ctx
 }
 
-/** Where a resolved identity should land after auth. */
+/**
+ * Where a resolved identity should land after auth. Buyers land on the trade
+ * catalogue at /catalogue; admins land on their console. These are the app's
+ * post-login destinations.
+ */
 export function homePathFor(identity: Identity | null): string {
-  return identity?.kind === 'admin' ? '/admin' : '/'
+  return identity?.kind === 'admin' ? '/admin' : '/catalogue'
 }

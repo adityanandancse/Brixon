@@ -1,8 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import {
+  BarChart3,
+  IndianRupee,
+  PlusCircle,
+  ShieldCheck,
+  ShoppingCart,
+} from 'lucide-react'
 import AdminShell from '../../components/AdminShell'
 import EnquiryStatusBadge from '../../components/EnquiryStatusBadge'
 import RequireAdmin from '../../lib/require-admin'
+import { useAdminPermissions } from '../../lib/admin-permissions'
 import { navigateToPath } from '../../lib/nav'
 import { fetchAdminEnquiries } from '../../lib/admin-enquiries'
 import type { AdminEnquiry } from '../../lib/admin-enquiries'
@@ -21,6 +29,7 @@ function AdminDashboardScreen() {
 
 function AdminDashboardView() {
   const navigate = useNavigate()
+  const permissions = useAdminPermissions()
   const [enquiries, setEnquiries] = useState<AdminEnquiry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -62,6 +71,51 @@ function AdminDashboardView() {
   const openEnquiry = (id: string) =>
     navigateToPath(navigate, '/admin/enquiries/$id', { id })
 
+  // Quick-link cards — each shown only if the admin holds its permission, so
+  // the dashboard surfaces exactly the sections this admin can reach.
+  const quickLinks = [
+    {
+      key: 'orders' as const,
+      show: permissions.manage_orders,
+      to: '/admin/orders' as const,
+      icon: ShoppingCart,
+      title: 'Orders',
+      sub: 'Review · hold, reject or accept Brixon orders',
+    },
+    {
+      key: 'create-order' as const,
+      show: permissions.manage_orders,
+      to: '/admin/create-order' as const,
+      icon: PlusCircle,
+      title: 'Create order',
+      sub: 'Place a phone or WhatsApp order for a client',
+    },
+    {
+      key: 'pricing' as const,
+      show: permissions.manage_pricing,
+      to: '/admin/pricing' as const,
+      icon: IndianRupee,
+      title: 'Pricing',
+      sub: 'Price bands · apply wholesale prices by article range',
+    },
+    {
+      key: 'reports' as const,
+      show: permissions.view_reports,
+      to: '/admin/reports' as const,
+      icon: BarChart3,
+      title: 'Reports',
+      sub: 'Sales · articles · buyers · catalogue analytics',
+    },
+    {
+      key: 'admins' as const,
+      show: permissions.manage_admins,
+      to: '/admin/admins' as const,
+      icon: ShieldCheck,
+      title: 'Admins',
+      sub: 'Staff accounts · invite and set permissions',
+    },
+  ].filter((link) => link.show)
+
   return (
     <AdminShell eyebrow="Brixon Admin" title="Today at the desk" activeTab="dashboard">
       <div className="space-y-6">
@@ -92,9 +146,35 @@ function AdminDashboardView() {
               />
             </div>
 
+            {/* QUICK LINKS — only the sections this admin can reach */}
+            {quickLinks.length > 0 ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {quickLinks.map(({ key, to, icon: Icon, title, sub }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => void navigate({ to })}
+                    className="flex w-full items-center gap-3 rounded-xl border border-selvedge bg-cloth px-4 py-3.5 text-left transition hover:bg-indigo-wash"
+                  >
+                    <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-indigo-wash text-indigo">
+                      <Icon size={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-fraunces text-base text-ink">
+                        {title}
+                      </span>
+                      <span className="block font-grotesk text-xs text-thread">
+                        {sub}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
             {/* NEWEST ENQUIRIES */}
             <section className="space-y-3">
-              <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                 Newest enquiries
               </h2>
 
@@ -107,7 +187,7 @@ function AdminDashboardView() {
                 </div>
 
                 {loading ? (
-                  <div className="px-4 py-6 font-mono text-xs uppercase tracking-widest text-thread">
+                  <div className="px-4 py-6 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
                     Loading…
                   </div>
                 ) : newest.length === 0 ? (

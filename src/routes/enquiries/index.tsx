@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
 import BuyerShell from '../../components/BuyerShell'
-import Swatch from '../../components/Swatch'
 import EnquiryStatusBadge from '../../components/EnquiryStatusBadge'
+import ProformaDownloadButton from '../../components/ProformaDownloadButton'
 import RequireBuyer from '../../lib/require-buyer'
 import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
@@ -50,6 +51,7 @@ function EnquiriesListView() {
   const [aggregates, setAggregates] = useState<Record<string, Aggregate>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [visibleCount, setVisibleCount] = useState(5)
 
   useEffect(() => {
     if (!buyerId) return
@@ -129,63 +131,115 @@ function EnquiriesListView() {
       title="Enquiries"
       activeTab="enquiries"
     >
-      <div className="space-y-3">
+      <div className="space-y-6">
         {loading ? (
-            <p className="font-mono text-xs uppercase tracking-widest text-thread">
-              Loading…
+          <ListSkeleton />
+        ) : error ? (
+          <div className="py-16 text-center">
+            <p className="font-grotesk text-sm text-out">{error}</p>
+          </div>
+        ) : enquiries.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 py-16 text-center">
+            <p className="font-fraunces text-2xl font-normal tracking-tight text-ink">
+              No enquiries yet
             </p>
-          ) : error ? (
-            <p className="rounded-xl border border-selvedge bg-cloth px-4 py-6 text-center font-grotesk text-sm text-out">
-              {error}
+            <p className="max-w-xs font-grotesk text-sm text-ink-soft">
+              When you send the desk an enquiry, it'll appear here with its
+              status and quote.
             </p>
-          ) : enquiries.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <p className="font-fraunces text-xl text-ink">No enquiries yet</p>
-              <button
-                type="button"
-                onClick={() => void navigate({ to: '/', search: {} })}
-                className="font-mono text-xs uppercase tracking-widest text-indigo hover:underline"
-              >
-                Browse the catalogue
-              </button>
-            </div>
-          ) : (
-            enquiries.map((enquiry) => {
+            <button
+              type="button"
+              onClick={() => void navigate({ to: '/catalogue', search: {} })}
+              className="font-mono text-xs uppercase tracking-[0.2em] text-indigo hover:underline"
+            >
+              Browse the catalogue
+            </button>
+          </div>
+        ) : (
+          <>
+          <div className="border-t border-selvedge [&>button:last-child]:border-b-0">
+            {enquiries.slice(0, visibleCount).map((enquiry) => {
               const agg = aggregates[enquiry.id]
-              const count = agg?.count ?? 0
               const metres = agg?.metres ?? 0
-              const articles = agg?.articles ?? []
+              const articleNos = agg?.articles ?? []
+              const articlesLabel =
+                articleNos.length === 0
+                  ? ''
+                  : articleNos.length === 1
+                    ? articleNos[0]
+                    : `${articleNos[0]} ...`
               return (
                 <button
                   key={enquiry.id}
                   type="button"
                   onClick={() => openThread(enquiry.id)}
-                  className="flex w-full flex-col gap-3 rounded-xl border border-selvedge bg-cloth p-4 text-left transition hover:border-indigo/40"
+                  className="flex w-full items-center gap-4 border-b border-selvedge py-4 text-left transition-colors hover:bg-indigo-wash"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-sm font-bold text-ink">
-                      {enquiry.enquiry_ref}
-                    </span>
-                    <EnquiryStatusBadge status={enquiry.status} />
-                  </div>
-
-                  {articles.length > 0 ? (
-                    <div className="flex gap-1.5">
-                      {articles.map((articleNo) => (
-                        <Swatch key={articleNo} seed={articleNo} size="sm" />
-                      ))}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="font-mono text-sm font-bold tracking-wide text-ink">
+                        {enquiry.enquiry_ref}
+                      </span>
+                      <EnquiryStatusBadge status={enquiry.status} />
                     </div>
-                  ) : null}
-
-                  <div className="font-mono text-xs text-thread">
-                    {count} {count === 1 ? 'article' : 'articles'} ·{' '}
-                    {metres.toFixed(1)} m · {relativeDate(enquiry.created_at)}
+                    <div className="font-mono text-xs text-thread">
+                      {articlesLabel ? `${articlesLabel} · ` : ''}
+                      {metres.toFixed(1)} m · {relativeDate(enquiry.created_at)}
+                    </div>
+                    {enquiry.note ? (
+                      <div className="truncate font-grotesk text-xs italic text-ink-soft">
+                        “{enquiry.note}”
+                      </div>
+                    ) : null}
                   </div>
+                  {enquiry.status === 'ordered' ? (
+                    <ProformaDownloadButton
+                      orderRef={enquiry.enquiry_ref}
+                      variant="compact"
+                    />
+                  ) : null}
+                  <ChevronRight
+                    size={18}
+                    className="flex-shrink-0 text-thread"
+                  />
                 </button>
               )
-            })
-          )}
+            })}
+          </div>
+          {enquiries.length > visibleCount ? (
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((v) => v + 5)}
+                className="font-mono text-xs uppercase tracking-[0.2em] text-indigo hover:underline"
+              >
+                Load more
+              </button>
+            </div>
+          ) : null}
+          </>
+        )}
       </div>
     </BuyerShell>
+  )
+}
+
+/** Calm placeholder rows that hold the ledger's shape while enquiries load. */
+function ListSkeleton() {
+  return (
+    <div className="border-t border-selvedge [&>div:last-child]:border-b-0">
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 border-b border-selvedge py-4"
+        >
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <div className="h-4 w-32 animate-pulse rounded bg-selvedge/60" />
+            <div className="h-3 w-44 animate-pulse rounded bg-selvedge/40" />
+          </div>
+          <div className="h-4 w-4 animate-pulse rounded bg-selvedge/40" />
+        </div>
+      ))}
+    </div>
   )
 }

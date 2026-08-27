@@ -7,7 +7,7 @@ import { useAuth } from './auth'
  * Gate for desk/admin-only routes.
  *
  * - Not signed in            → /login
- * - Signed in, but a buyer   → / (their catalogue)
+ * - Signed in, but a buyer   → /catalogue (their catalogue)
  * - Signed in, blocked/none  → /login
  * - Admin                    → render the route
  *
@@ -26,7 +26,7 @@ export default function RequireAdmin({ children }: { children: ReactNode }) {
     }
     if (identity && identity.kind !== 'admin') {
       if (identity.kind === 'buyer') {
-        void navigate({ to: '/', search: {} })
+        void navigate({ to: '/catalogue', search: {} })
       } else {
         void navigate({ to: '/login' })
       }
@@ -36,7 +36,7 @@ export default function RequireAdmin({ children }: { children: ReactNode }) {
   if (loading || !user || identity?.kind !== 'admin') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-paper">
-        <span className="font-mono text-xs uppercase tracking-widest text-thread">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
           Loading…
         </span>
       </div>

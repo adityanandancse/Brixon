@@ -3,15 +3,15 @@ import BrixonLogo from './BrixonLogo'
 
 export default function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper px-6 py-12">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center gap-1.5">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-6 py-16 sm:py-24">
+      <div className="w-full max-w-sm">
+        <div className="flex flex-col items-center gap-5">
           <BrixonLogo size="lg" />
-          <span className="font-mono text-[11px] uppercase tracking-widest text-thread">
+          <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
             Fine Thread Overseas
           </span>
         </div>
-        <div className="rounded-xl border border-selvedge bg-cloth p-6">
+        <div className="mt-12 border-t border-selvedge pt-12">
           {children}
         </div>
       </div>

@@ -29,6 +29,14 @@ export function clockTime(iso: string): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+/** "17 Jul 2026, 3:42 PM" — full date + time, used on detail timelines. */
+export function fullDateTime(iso: string): string {
+  const d = new Date(iso)
+  const ampm = d.getHours() >= 12 ? 'PM' : 'AM'
+  const hour12 = d.getHours() % 12 === 0 ? 12 : d.getHours() % 12
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}, ${hour12}:${pad(d.getMinutes())} ${ampm}`
+}
+
 /** "today" / "yesterday" / "3 days ago" / "14 Jul" — used on list cards. */
 export function relativeDate(iso: string): string {
   const then = new Date(iso)

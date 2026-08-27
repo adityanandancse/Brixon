@@ -6,10 +6,12 @@ import MessageBubble from '../../components/MessageBubble'
 import Timeline from '../../components/Timeline'
 import type { TimelineEvent } from '../../components/Timeline'
 import EnquiryStatusBadge from '../../components/EnquiryStatusBadge'
+import ProformaDownloadButton from '../../components/ProformaDownloadButton'
 import RequireBuyer from '../../lib/require-buyer'
+import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { statusEventLabel } from '../../lib/enquiry-status'
-import { clockTime, dateTimeLabel } from '../../lib/format'
+import { clockTime, dateTimeLabel, fullDateTime } from '../../lib/format'
 
 export const Route = createFileRoute('/enquiries/$id')({
   component: EnquiryThreadScreen,
@@ -25,6 +27,11 @@ interface StatusEventRow {
   status: string
   note: string | null
   created_at: string
+}
+
+interface ItemRow {
+  article_no: string
+  metres: number
 }
 
 interface MessageRow {
@@ -47,11 +54,15 @@ function EnquiryThreadScreen() {
 function EnquiryThreadView() {
   const navigate = useNavigate()
   const { id } = Route.useParams()
+  const { identity } = useAuth()
+  const buyerId = identity?.kind === 'buyer' ? identity.buyerId : null
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [enquiry, setEnquiry] = useState<EnquiryHead | null>(null)
   const [events, setEvents] = useState<StatusEventRow[]>([])
+  const [items, setItems] = useState<ItemRow[]>([])
   const [messages, setMessages] = useState<MessageRow[]>([])
+  const [cancelReason, setCancelReason] = useState<string | null>(null)
 
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -79,12 +90,17 @@ function EnquiryThreadView() {
         return
       }
 
-      const [eventsRes, messagesRes] = await Promise.all([
+      const [eventsRes, itemsRes, messagesRes] = await Promise.all([
         supabase
           .from('brixon_enquiry_status_events')
           .select('status, note, created_at')
           .eq('enquiry_id', id)
           .order('created_at', { ascending: true }),
+        supabase
+          .from('brixon_enquiry_items')
+          .select('article_no, metres')
+          .eq('enquiry_id', id)
+          .order('article_no', { ascending: true }),
         supabase
           .from('brixon_enquiry_messages')
           .select('id, sender, body, created_at')
@@ -95,6 +111,7 @@ function EnquiryThreadView() {
       if (!active) return
       setEnquiry(head as EnquiryHead)
       setEvents((eventsRes.data ?? []) as StatusEventRow[])
+      setItems((itemsRes.data ?? []) as ItemRow[])
       setMessages((messagesRes.data ?? []) as MessageRow[])
       setPhase('ready')
 
@@ -155,6 +172,30 @@ function EnquiryThreadView() {
     }
   }, [id])
 
+  // When the order has been cancelled (the desk rejected it), surface the
+  // reason if one was given. The pending order carries buyer_id, so we scope
+  // the read to this buyer's own row — the firewall holds regardless of the
+  // exact RLS policy. If RLS blocks buyers from this table (error or empty
+  // result), we simply show the cancelled notice without a reason.
+  useEffect(() => {
+    if (!buyerId || enquiry?.status !== 'cancelled') return
+    let active = true
+    void supabase
+      .from('brixon_pending_orders')
+      .select('status, rejection_reason')
+      .eq('enquiry_id', id)
+      .eq('buyer_id', buyerId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return
+        const reason = (data.rejection_reason as string | null) ?? null
+        if (reason && reason.trim() !== '') setCancelReason(reason.trim())
+      })
+    return () => {
+      active = false
+    }
+  }, [id, enquiry?.status, buyerId])
+
   const send = async () => {
     const body = draft.trim()
     if (!body || sending) return
@@ -172,7 +213,7 @@ function EnquiryThreadView() {
   if (phase === 'loading') {
     return (
       <CenteredShell>
-        <span className="font-mono text-xs uppercase tracking-widest text-thread">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
           Loading…
         </span>
       </CenteredShell>
@@ -201,7 +242,7 @@ function EnquiryThreadView() {
 
   const timelineEvents: TimelineEvent[] = events.map((event, i) => ({
     label: statusEventLabel(event.status),
-    timestamp: dateTimeLabel(event.created_at),
+    timestamp: fullDateTime(event.created_at),
     state: i === events.length - 1 ? 'current' : 'done',
   }))
   if (enquiry.status === 'quoted') {
@@ -219,41 +260,111 @@ function EnquiryThreadView() {
             variant="ghost"
             onClick={() => void navigate({ to: '/enquiries' })}
           />
-          <div className="flex-1">
-            <div className="font-mono text-sm font-bold text-ink">
+          <div className="min-w-0 flex-1">
+            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-thread">
+              Enquiry
+            </div>
+            <div className="truncate font-mono text-sm font-bold tracking-wide text-ink">
               {enquiry.enquiry_ref}
             </div>
           </div>
           <EnquiryStatusBadge status={enquiry.status} />
         </header>
 
-        <main className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        <main className="flex-1 space-y-8 overflow-y-auto px-5 py-6">
+          {/* CANCELLED — calm notice when the desk has cancelled the order */}
+          {enquiry.status === 'cancelled' ? (
+            <section className="overflow-hidden rounded-xl border border-selvedge bg-cloth">
+              <div className="space-y-2 border-l-2 border-out px-4 py-4">
+                <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-out">
+                  Cancelled
+                </div>
+                <p className="font-grotesk text-sm leading-relaxed text-ink-soft">
+                  This order was cancelled.
+                </p>
+                {cancelReason ? (
+                  <p className="font-grotesk text-sm leading-relaxed text-ink">
+                    <span className="text-thread">Reason: </span>
+                    {cancelReason}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {/* ITEMS — what was requested + how much */}
+          {items.length > 0 ? (
+            <section className="space-y-3">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+                Items
+              </h2>
+              <dl className="border-t border-selvedge">
+                {items.map((item) => (
+                  <div
+                    key={item.article_no}
+                    className="flex items-baseline justify-between gap-4 border-b border-selvedge py-2.5"
+                  >
+                    <dt className="font-mono text-sm font-bold tracking-wide text-ink">
+                      {item.article_no}
+                    </dt>
+                    <dd className="font-mono text-sm text-ink">
+                      {item.metres.toFixed(1)} m
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+
+          {/* PROFORMA — only once the order is placed */}
+          {enquiry.status === 'ordered' ? (
+            <ProformaDownloadButton orderRef={enquiry.enquiry_ref} variant="ghost" />
+          ) : null}
+
           {/* STATUS TIMELINE */}
           {timelineEvents.length > 0 ? (
-            <section className="rounded-xl border border-selvedge bg-cloth p-4">
+            <section className="space-y-3">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+                Progress
+              </h2>
               <Timeline events={timelineEvents} />
             </section>
           ) : null}
 
-          {/* MESSAGES */}
-          <section className="space-y-3">
-            <h2 className="font-mono text-xs uppercase tracking-widest text-thread">
-              Messages
+          {/* CORRESPONDENCE */}
+          <section className="space-y-4 border-t border-selvedge pt-6">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              Correspondence
             </h2>
             {messages.length === 0 ? (
-              <p className="font-grotesk text-sm text-thread">
+              <p className="py-6 text-center font-grotesk text-sm text-thread">
                 No messages yet. Start the conversation with the desk.
               </p>
             ) : (
-              <div className="space-y-3">
-                {messages.map((message) => (
-                  <MessageBubble
-                    key={message.id}
-                    sender={message.sender === 'buyer' ? 'buyer' : 'desk'}
-                    body={message.body}
-                    timestamp={clockTime(message.created_at)}
-                  />
-                ))}
+              <div className="space-y-4">
+                {messages.map((message) => {
+                  const sender = message.sender === 'buyer' ? 'buyer' : 'desk'
+                  const quote =
+                    sender === 'desk' ? parseQuote(message.body) : null
+                  if (quote) {
+                    return (
+                      <QuoteCard
+                        key={message.id}
+                        prose={quote.prose}
+                        lines={quote.lines}
+                        timestamp={dateTimeLabel(message.created_at)}
+                      />
+                    )
+                  }
+                  return (
+                    <MessageBubble
+                      key={message.id}
+                      sender={sender}
+                      body={message.body}
+                      timestamp={clockTime(message.created_at)}
+                    />
+                  )
+                })}
               </div>
             )}
           </section>
@@ -272,7 +383,7 @@ function EnquiryThreadView() {
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Message the desk…"
-            className="flex-1 rounded-lg border border-selvedge bg-cloth px-3 py-3 font-grotesk text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
+            className="flex-1 rounded-lg border border-selvedge bg-cloth px-4 py-3 font-grotesk text-sm text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
           />
           <button
             type="submit"
@@ -306,5 +417,89 @@ function BackLink({ onClick }: { onClick: () => void }) {
       <ChevronLeft size={14} />
       Back to enquiries
     </button>
+  )
+}
+
+interface QuoteLine {
+  articleNo: string
+  rate: string
+}
+
+/**
+ * The desk sends a quote inside the thread as
+ * "…optional note…\n\nQuote: <article> · <rate>/m, <article> · <rate>/m".
+ * Pull that shape out of the message body so the buyer reads it as a priced
+ * block rather than a line of chat. Presentation only — the message itself is
+ * unchanged; this just decides how to render it.
+ */
+function parseQuote(
+  body: string,
+): { prose: string; lines: QuoteLine[] } | null {
+  const marker = body.search(/quote:/i)
+  if (marker === -1) return null
+
+  const prose = body.slice(0, marker).trim()
+  const listing = body.slice(marker).replace(/quote:/i, '').split('\n')[0]
+  const lines: QuoteLine[] = listing
+    .split(',')
+    .map((seg) => seg.trim())
+    .filter(Boolean)
+    .map((seg) => {
+      const match = seg.match(/^(.+?)\s*·\s*(.+?)\s*\/\s*m$/i)
+      return match
+        ? { articleNo: match[1].trim(), rate: match[2].trim() }
+        : { articleNo: seg, rate: '' }
+    })
+
+  return lines.length > 0 ? { prose, lines } : null
+}
+
+/**
+ * The quote moment — the key event in the thread. A calm cloth panel with a
+ * single orange accent rule; the quoted lines read as a mono priced ledger.
+ */
+function QuoteCard({
+  prose,
+  lines,
+  timestamp,
+}: {
+  prose: string
+  lines: QuoteLine[]
+  timestamp: string
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-selvedge bg-cloth">
+      <div className="space-y-3 border-l-2 border-orange px-4 py-4">
+        <div className="font-mono text-[11px] uppercase tracking-[0.2em] text-orange-deep">
+          Quote · from the desk
+        </div>
+
+        {prose ? (
+          <p className="font-grotesk text-sm leading-relaxed text-ink-soft">
+            {prose}
+          </p>
+        ) : null}
+
+        <dl className="border-t border-selvedge [&>div:last-child]:border-b-0">
+          {lines.map((line) => (
+            <div
+              key={line.articleNo}
+              className="flex items-baseline justify-between gap-4 border-b border-selvedge py-2.5"
+            >
+              <dt className="font-mono text-sm uppercase tracking-wide text-ink">
+                {line.articleNo}
+              </dt>
+              <dd className="font-mono text-sm text-ink">
+                {line.rate ? `Rs. ${line.rate} / m` : '—'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="font-mono text-[11px] tracking-wide text-thread">
+          Desk · {timestamp}
+        </div>
+      </div>
+    </div>
   )
 }

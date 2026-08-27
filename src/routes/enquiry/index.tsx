@@ -48,7 +48,7 @@ function EnquiryCartView() {
     }
   }, [user])
 
-  const close = () => void navigate({ to: '/', search: {} })
+  const close = () => void navigate({ to: '/catalogue', search: {} })
 
   const send = async () => {
     if (submitting || items.length === 0) return
@@ -75,12 +75,18 @@ function EnquiryCartView() {
   if (items.length === 0) {
     return (
       <Shell onClose={close} count={0}>
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-          <p className="font-fraunces text-xl text-ink">Your enquiry is empty</p>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center">
+          <p className="font-fraunces text-2xl font-normal tracking-tight text-ink">
+            Your enquiry is empty
+          </p>
+          <p className="max-w-xs font-grotesk text-sm text-ink-soft">
+            Add fabrics from the catalogue and they'll gather here, ready to
+            send to the desk.
+          </p>
           <button
             type="button"
             onClick={close}
-            className="font-mono text-xs uppercase tracking-widest text-indigo hover:underline"
+            className="font-mono text-xs uppercase tracking-[0.2em] text-indigo hover:underline"
           >
             Browse the catalogue
           </button>
@@ -91,66 +97,70 @@ function EnquiryCartView() {
 
   return (
     <Shell onClose={close} count={articleCount}>
-      <main className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-        <div className="space-y-2">
-          {items.map((item) => (
-            <div
-              key={item.articleNo}
-              className="flex items-center gap-3 rounded-xl border border-selvedge bg-cloth p-3"
-            >
-              <Swatch seed={item.articleNo} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="font-mono text-sm font-bold text-ink">
-                  {item.articleNo}
+      <main className="flex-1 space-y-8 overflow-y-auto px-5 py-6">
+        {/* REQUESTED FABRICS — a divided ledger */}
+        <section className="space-y-3">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+            Requested fabrics
+          </h2>
+          <div className="border-t border-selvedge [&>div:last-child]:border-b-0">
+            {items.map((item) => (
+              <div
+                key={item.articleNo}
+                className="flex items-center gap-3 border-b border-selvedge py-4"
+              >
+                <Swatch seed={item.articleNo} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate font-fraunces text-lg font-medium leading-snug text-ink">
+                    {item.name}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.15em] text-thread">
+                    {item.articleNo}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(item.articleNo)}
+                    className="mt-1.5 font-mono text-[11px] uppercase tracking-[0.15em] text-thread transition hover:text-out"
+                  >
+                    Remove
+                  </button>
                 </div>
-                <div className="truncate font-grotesk text-sm text-ink-soft">
-                  {item.name}
+                <div className="flex flex-col items-end gap-1">
+                  <StepperInput
+                    value={item.metres}
+                    onChange={(v) => updateMetres(item.articleNo, v)}
+                    step={0.5}
+                    min={0.5}
+                  />
+                  <span className="font-mono text-[11px] text-thread">metres</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.articleNo)}
-                  className="mt-1 font-mono text-[11px] uppercase tracking-widest text-thread hover:text-out"
-                >
-                  Remove
-                </button>
               </div>
-              <div className="flex flex-col items-end gap-1">
-                <StepperInput
-                  value={item.metres}
-                  onChange={(v) => updateMetres(item.articleNo, v)}
-                  step={0.5}
-                  min={0.5}
-                />
-                <span className="font-mono text-[11px] text-thread">metres</span>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </section>
 
-        {/* SUMMARY */}
-        <div className="space-y-2 rounded-xl border border-selvedge bg-cloth p-4">
+        {/* SUMMARY — total length as the ledger's bottom line */}
+        <section className="space-y-2.5 border-t border-selvedge pt-5">
           <div className="flex items-baseline justify-between">
             <span className="font-grotesk text-sm text-ink-soft">Articles</span>
             <span className="font-mono text-sm text-ink">{articleCount}</span>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="font-grotesk text-sm text-ink-soft">
-              Total length
-            </span>
-            <span className="font-mono text-sm text-ink">
+            <span className="font-grotesk text-sm text-ink">Total length</span>
+            <span className="font-mono text-base font-medium text-ink">
               {totalMetres.toFixed(1)} m
             </span>
           </div>
           {partyName ? (
-            <div className="border-t border-selvedge pt-2 font-grotesk text-xs text-thread">
+            <div className="border-t border-selvedge pt-2.5 font-grotesk text-xs text-thread">
               Submitting as{' '}
-              <span className="font-grotesk text-ink-soft">{partyName}</span>
+              <span className="text-ink-soft">{partyName}</span>
             </div>
           ) : null}
-        </div>
+        </section>
 
         {/* NOTE */}
-        <div className="space-y-1.5">
+        <section className="space-y-2">
           <label
             htmlFor="enquiry-note"
             className="block font-mono text-[11px] uppercase tracking-widest text-thread"
@@ -163,16 +173,16 @@ function EnquiryCartView() {
             onChange={(e) => setNote(e.target.value)}
             rows={3}
             placeholder="e.g. Need delivery before month-end"
-            className="w-full resize-none rounded-lg border border-selvedge bg-cloth p-3 font-grotesk text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
+            className="w-full resize-none rounded-lg border border-selvedge bg-cloth p-3 font-grotesk text-sm text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
           />
-        </div>
+        </section>
 
         {error ? (
           <p className="font-grotesk text-sm text-out">{error}</p>
         ) : null}
       </main>
 
-      <div className="sticky bottom-0 border-t border-selvedge bg-paper px-5 py-3 [&>button]:w-full">
+      <div className="sticky bottom-0 border-t border-selvedge bg-paper px-5 py-4 [&>button]:w-full">
         <PrimaryButton
           onClick={() => void send()}
           disabled={submitting || items.length === 0}

@@ -18,7 +18,7 @@ export default function BrixonTabBar({
   onTabChange: (tab: TabKey) => void
 }) {
   return (
-    <nav className="flex items-stretch border-t border-selvedge bg-cloth">
+    <nav className="pb-safe flex items-stretch border-t border-selvedge bg-cloth">
       {tabs.map(({ key, label, icon: Icon }) => {
         const isActive = key === active
         return (
@@ -27,10 +27,15 @@ export default function BrixonTabBar({
             type="button"
             onClick={() => onTabChange(key)}
             aria-current={isActive ? 'page' : undefined}
-            className={`flex flex-1 flex-col items-center gap-1 py-2.5 font-grotesk text-[11px] ${
-              isActive ? 'text-indigo' : 'text-thread'
+            className={`relative flex flex-1 flex-col items-center gap-1 py-2.5 font-grotesk text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo/40 ${
+              isActive ? 'text-indigo' : 'text-thread hover:text-ink-soft'
             }`}
           >
+            <span
+              className={`absolute inset-x-0 top-0 mx-auto h-0.5 w-8 rounded-full bg-indigo transition-opacity ${
+                isActive ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
             <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} />
             {label}
           </button>

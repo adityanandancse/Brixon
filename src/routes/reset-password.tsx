@@ -17,16 +17,31 @@ function ResetPasswordScreen() {
   const { user, loading, resolveIdentity } = useAuth()
 
   const [sessionState, setSessionState] = useState<SessionState>('checking')
+  const [tokenHash, setTokenHash] = useState<string | null>(null)
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
-  // The recovery link's token is turned into a session by detectSessionInUrl.
-  // Once auth has settled, a present user means the link was valid.
+  // Verify-on-user-action: on load we only READ the recovery token_hash and
+  // stash it — we do NOT exchange it for a session here. An email pre-fetcher's
+  // headless GET would otherwise consume the single-use token before the human
+  // clicks. verifyOtp runs only from handleSubmit, i.e. a real click.
   useEffect(() => {
     if (loading) return
-    setSessionState(user ? 'ready' : 'invalid')
+    if (user) {
+      setSessionState('ready')
+      return
+    }
+
+    const params = new URLSearchParams(window.location.search)
+    const hash = params.get('token_hash') ?? params.get('token')
+    if (hash) {
+      setTokenHash(hash)
+      setSessionState('ready')
+    } else {
+      setSessionState('invalid')
+    }
   }, [loading, user])
 
   const handleSubmit = async () => {
@@ -43,6 +58,26 @@ function ResetPasswordScreen() {
     }
 
     setSaving(true)
+
+    // Only now — on a genuine user action — do we consume the token. This
+    // establishes the session; then we set the new password on the same flow.
+    if (!user) {
+      if (!tokenHash) {
+        setError('This reset link is missing or invalid.')
+        setSaving(false)
+        return
+      }
+      const { error: otpError } = await supabase.auth.verifyOtp({
+        token_hash: tokenHash,
+        type: 'recovery',
+      })
+      if (otpError) {
+        setError('This reset link is invalid or has expired.')
+        setSaving(false)
+        return
+      }
+    }
+
     const { data, error: updateError } = await supabase.auth.updateUser({
       password,
     })
@@ -50,6 +85,17 @@ function ResetPasswordScreen() {
       setError('Could not update your password. The link may have expired.')
       setSaving(false)
       return
+    }
+
+    // Self-activate: flip this buyer invited → active (or stamp the admin's
+    // last_active_at) now that the new password is set. Best-effort — if it
+    // errors we log and carry on; the password succeeded and the user must
+    // still land in the app. resolveIdentity runs AFTER so it sees active.
+    const { error: activateError } = await supabase.rpc(
+      'brixon_activate_after_invite',
+    )
+    if (activateError) {
+      console.error('brixon_activate_after_invite failed', activateError)
     }
 
     const resolved = await resolveIdentity(data.user.id)

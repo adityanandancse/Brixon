@@ -1,48 +1,27 @@
 import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Check, ChevronLeft, Heart, ShoppingBag } from 'lucide-react'
-import Swatch from '../components/Swatch'
-import StockStrip from '../components/StockStrip'
-import StepperInput from '../components/StepperInput'
 import PrimaryButton from '../components/PrimaryButton'
 import IconButton from '../components/IconButton'
-import type { StockStatus } from '../components/StatusPill'
+import BuyerArticleView, {
+  toStockStatus,
+  rupees,
+  type BuyerArticle,
+} from '../components/BuyerArticleView'
 import RequireBuyer from '../lib/require-buyer'
 import { supabase } from '../lib/supabase'
 import { pushRecentlyViewed } from '../lib/recently-viewed'
+import { useAuth } from '../lib/auth'
 import { useEnquiryCart } from '../lib/enquiry-cart'
+import { useBuyerAccess, canOrder, ORDER_BLOCKED_NOTE } from '../lib/buyer-access'
 
 export const Route = createFileRoute('/article/$id')({
   component: ArticleScreen,
 })
 
-/**
- * Shape of the firewalled RPC for a buyer: sizes only, no lot labels, no prices.
- * `lots` is a plain number[] of metre sizes; `specs` is already in sort order.
- */
-interface ArticleSpec {
-  label: string
-  value: string
-}
-
-interface ArticleDetail {
-  article_no: string
-  name: string
-  shade: string | null
-  image_url: string | null
-  total_metres: number
-  lot_count: number
-  stock_status: string
-  lots: number[]
-  specs: ArticleSpec[]
-  wholesale_price: number | null
-  price_on_request: boolean
-}
-
-/** The RPC already speaks the pill's vocabulary; fall back to out-of-stock. */
-function toStockStatus(value: string): StockStatus {
-  return value === 'in_stock' || value === 'low' ? value : 'out'
-}
+// The buyer-shaped RPC payload (sizes only, no lot labels, no per-metre price)
+// is the presentational component's article shape — shared to avoid drift.
+type ArticleDetail = BuyerArticle
 
 type ScreenState =
   | { phase: 'loading' }
@@ -52,6 +31,8 @@ type ScreenState =
 
 function ArticleScreen() {
   const { id } = Route.useParams()
+  const { identity } = useAuth()
+  const buyerId = identity?.kind === 'buyer' ? identity.buyerId : null
   const [state, setState] = useState<ScreenState>({ phase: 'loading' })
 
   useEffect(() => {
@@ -76,7 +57,7 @@ function ArticleScreen() {
           return
         }
         setState({ phase: 'ready', article })
-        void pushRecentlyViewed({
+        void pushRecentlyViewed(buyerId, {
           articleNo: article.article_no,
           name: article.name,
           totalMetres: article.total_metres,
@@ -88,7 +69,7 @@ function ArticleScreen() {
     return () => {
       active = false
     }
-  }, [id])
+  }, [id, buyerId])
 
   return (
     <RequireBuyer>
@@ -99,12 +80,12 @@ function ArticleScreen() {
 
 function ArticleBody({ state }: { state: ScreenState }) {
   const navigate = useNavigate()
-  const goHome = () => void navigate({ to: '/', search: {} })
+  const goHome = () => void navigate({ to: '/catalogue', search: {} })
 
   if (state.phase === 'loading') {
     return (
       <CenteredShell>
-        <span className="font-mono text-xs uppercase tracking-widest text-thread">
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
           Loading…
         </span>
       </CenteredShell>
@@ -145,16 +126,80 @@ function ArticleDetailView({
   const navigate = useNavigate()
   const { addItem, articleCount } = useEnquiryCart()
 
+  // View-only / invited buyers can browse but not place direct orders; the
+  // order bar is replaced with a calm note for them. Enquiries stay open.
+  const { status: access } = useBuyerAccess()
+  const allowOrder = canOrder(access)
+
+  // A priced article gets the direct-order bar; everything else keeps the
+  // enquiry flow. Reuse the exact fields the detail already exposes.
+  const isPriced =
+    article.wholesale_price != null && !article.price_on_request
+
   const [saved, setSaved] = useState(false)
-  const [qty, setQty] = useState(5.0)
+  const [enquiryQty, setEnquiryQty] = useState('')
   const [added, setAdded] = useState(false)
-  const [imageFailed, setImageFailed] = useState(false)
   const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Show the real FTO photo when the RPC hands back a usable URL; fall back to
-  // the woven Swatch when it's absent or the image fails to load.
-  const imageUrl = article.image_url?.trim() ?? ''
-  const showImage = imageUrl !== '' && !imageFailed
+  // Direct-order state (priced articles only): open metres entry as raw text
+  // so decimals type cleanly, plus in-flight / error for the RPC. Starts empty
+  // (a greyed "0" placeholder hints the field) so there's no leading 0 to
+  // backspace; empty parses to 0, keeping the order button disabled until a
+  // positive quantity is typed.
+  const [orderQty, setOrderQty] = useState('')
+  const [placing, setPlacing] = useState(false)
+  const [orderError, setOrderError] = useState<string | null>(null)
+
+  const orderMetres = Number(orderQty)
+  const orderValid = orderQty.trim() !== '' && Number.isFinite(orderMetres) && orderMetres > 0
+
+  // Enquiry quantity mirrors the priced field: open decimal text, empty by
+  // default, valid only once a positive number is typed.
+  const enquiryMetres = Number(enquiryQty)
+  const enquiryValid =
+    enquiryQty.trim() !== '' && Number.isFinite(enquiryMetres) && enquiryMetres > 0
+  const orderTotal =
+    orderValid && article.wholesale_price != null
+      ? orderMetres * article.wholesale_price
+      : 0
+
+  const placeOrder = async () => {
+    if (!orderValid || placing) return
+    setPlacing(true)
+    setOrderError(null)
+    const { data, error } = await supabase.rpc('place_direct_order', {
+      p_article_no: article.article_no,
+      p_metres: orderMetres,
+    })
+    if (error || !data) {
+      setPlacing(false)
+      setOrderError("Couldn't place your order. Please try again.")
+      return
+    }
+    const receipt = data as {
+      order_ref: string
+      article_no: string
+      item_name: string
+      metres: number
+      base_rate: number | null
+      discount_pct: number | null
+      rate: number
+      line_total: number
+    }
+    void navigate({
+      to: '/order/confirmed',
+      search: {
+        order_ref: receipt.order_ref,
+        article_no: receipt.article_no,
+        item_name: receipt.item_name,
+        metres: receipt.metres,
+        base_rate: receipt.base_rate ?? undefined,
+        discount_pct: receipt.discount_pct ?? undefined,
+        rate: receipt.rate,
+        line_total: receipt.line_total,
+      },
+    })
+  }
 
   useEffect(() => {
     return () => {
@@ -193,7 +238,8 @@ function ArticleDetailView({
   }
 
   const addToEnquiry = () => {
-    addItem(article.article_no, article.name, qty)
+    if (!enquiryValid) return
+    addItem(article.article_no, article.name, enquiryMetres)
     setAdded(true)
     if (addedTimer.current) clearTimeout(addedTimer.current)
     addedTimer.current = setTimeout(() => setAdded(false), 1600)
@@ -202,122 +248,149 @@ function ArticleDetailView({
   return (
     <div className="min-h-screen bg-paper">
       <div className="mx-auto flex min-h-screen max-w-md flex-col">
-        <main className="flex-1 space-y-6 overflow-y-auto px-5 pb-28 pt-4">
-          {/* HERO */}
-          <section className="relative">
-            {showImage ? (
-              <img
-                src={imageUrl}
-                alt={article.name}
-                className="h-56 w-full rounded-xl border border-selvedge object-cover"
-                onError={() => setImageFailed(true)}
-              />
-            ) : (
-              <Swatch seed={article.shade ?? article.article_no} size="hero" />
-            )}
-
-            <div className="absolute left-3 top-3 rounded-md border border-selvedge bg-cloth px-2 py-1 font-mono text-[11px] uppercase tracking-widest text-ink">
-              Brixon · {article.article_no}
-            </div>
-
-            <div className="absolute right-3 top-3">
-              <IconButton
-                icon={
-                  <Heart
-                    size={18}
-                    fill={saved ? 'currentColor' : 'none'}
-                    className={saved ? 'text-indigo' : undefined}
-                  />
-                }
-                ariaLabel={saved ? 'Remove from saved' : 'Save article'}
-                variant="outline"
-                onClick={() => void toggleSave()}
-              />
-            </div>
-          </section>
-
-          {/* TITLE */}
-          <section className="space-y-1">
-            <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
-              Art {article.article_no}
-            </div>
-            <h1 className="font-fraunces text-3xl leading-tight text-ink">
-              {article.name}
-            </h1>
-
-            {/* PRICE */}
-            {article.price_on_request || article.wholesale_price == null ? (
-              <p className="font-grotesk text-sm text-ink-soft">
-                Price on request
-                <span className="text-thread"> · add to an enquiry for a quote</span>
-              </p>
-            ) : (
-              <p className="font-mono text-lg text-ink">
-                Rs. {article.wholesale_price}
-                <span className="text-sm text-ink-soft"> / mtr</span>
-              </p>
-            )}
-          </section>
-
-          {/* THE BOLT */}
-          <StockStrip totalMetres={article.total_metres} sizes={article.lots} />
-
-          {/* SPEC TABLE */}
-          {article.specs.length > 0 ? (
-            <section className="overflow-hidden rounded-xl border border-selvedge bg-cloth">
-              {article.specs.map((spec, i) => (
-                <div
-                  key={spec.label}
-                  className={`flex items-baseline justify-between gap-4 px-4 py-3 ${
-                    i > 0 ? 'border-t border-selvedge' : ''
-                  }`}
-                >
-                  <span className="font-grotesk text-sm text-ink-soft">
-                    {spec.label}
-                  </span>
-                  <span className="text-right font-mono text-sm text-ink">
-                    {spec.value}
-                  </span>
-                </div>
-              ))}
-            </section>
-          ) : null}
+        <main className="flex-1 overflow-y-auto px-5 pb-28 pt-4">
+          <BuyerArticleView
+            article={article}
+            heroAction={
+              <div className="rounded-lg border border-selvedge bg-cloth/90 shadow-sm backdrop-blur-sm">
+                <IconButton
+                  icon={
+                    <Heart
+                      size={18}
+                      fill={saved ? 'currentColor' : 'none'}
+                      className={saved ? 'text-indigo' : undefined}
+                    />
+                  }
+                  ariaLabel={saved ? 'Remove from saved' : 'Save article'}
+                  variant="ghost"
+                  onClick={() => void toggleSave()}
+                />
+              </div>
+            }
+          />
         </main>
 
-        {/* BOTTOM ACTION BAR */}
-        <div className="sticky bottom-0 flex items-center gap-3 border-t border-selvedge bg-paper px-5 py-3">
-          <StepperInput value={qty} onChange={setQty} step={0.5} min={0.5} />
-          <div className="flex-1 [&>button]:w-full">
-            <PrimaryButton
-              onClick={addToEnquiry}
-              icon={added ? <Check size={16} /> : <ShoppingBag size={16} />}
-            >
-              {added ? 'Added' : 'Add to enquiry'}
-            </PrimaryButton>
+        {/* BOTTOM ACTION BAR — priced articles order direct; others enquire */}
+        {isPriced && !allowOrder ? (
+          <div className="sticky bottom-0 space-y-1.5 border-t border-selvedge bg-paper px-5 py-4 text-center">
+            <p className="font-grotesk text-sm text-ink-soft">
+              {ORDER_BLOCKED_NOTE}
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-thread">
+              Browsing stays open
+            </p>
           </div>
-        </div>
+        ) : isPriced ? (
+          <div className="sticky bottom-0 space-y-3 border-t border-selvedge bg-paper px-5 py-4">
+            {orderError ? (
+              <p className="font-grotesk text-xs text-out">{orderError}</p>
+            ) : null}
+
+            <div className="flex items-center gap-3">
+              {/* OPEN quantity + unit — free positive metres, decimals allowed */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={orderQty}
+                  onChange={(e) => setOrderQty(e.target.value)}
+                  placeholder="0"
+                  aria-label="Quantity to order"
+                  className="h-12 w-24 rounded-lg border border-selvedge bg-cloth px-3 text-right font-mono text-lg text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-1 focus:ring-indigo"
+                />
+                {/* Unit — locked to Meter for now (placeholder for future units) */}
+                <select
+                  defaultValue="meter"
+                  disabled
+                  aria-label="Unit"
+                  className="h-12 rounded-lg border border-selvedge bg-cloth px-3 font-mono text-sm text-ink-soft focus:border-indigo focus:outline-none focus:ring-1 focus:ring-indigo disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  <option value="meter">Meter</option>
+                </select>
+              </div>
+
+              {/* LIVE order total */}
+              <div className="flex-1 text-right">
+                <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-thread">
+                  Order total
+                </div>
+                <div className="font-mono text-lg font-bold text-ink">
+                  Rs. {rupees(orderTotal)}
+                </div>
+              </div>
+            </div>
+
+            <div className="[&>button]:w-full">
+              <PrimaryButton
+                onClick={() => void placeOrder()}
+                disabled={!orderValid || placing}
+              >
+                {placing ? 'Placing order…' : 'Place order'}
+              </PrimaryButton>
+            </div>
+
+            <p className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-thread">
+              Order goes to Fine Thread Overseas.
+            </p>
+          </div>
+        ) : (
+          <div className="sticky bottom-0 flex items-center gap-3 border-t border-selvedge bg-paper px-5 py-4">
+            {/* OPEN quantity + unit — matches the priced-order field */}
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={enquiryQty}
+                onChange={(e) => setEnquiryQty(e.target.value)}
+                placeholder="0"
+                aria-label="Quantity to add"
+                className="h-12 w-24 rounded-lg border border-selvedge bg-cloth px-3 text-right font-mono text-lg text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-1 focus:ring-indigo"
+              />
+              {/* Unit — locked to Meter for now (placeholder for future units) */}
+              <select
+                defaultValue="meter"
+                disabled
+                aria-label="Unit"
+                className="h-12 rounded-lg border border-selvedge bg-cloth px-3 font-mono text-sm text-ink-soft focus:border-indigo focus:outline-none focus:ring-1 focus:ring-indigo disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                <option value="meter">Meter</option>
+              </select>
+            </div>
+            <div className="flex-1 [&>button]:w-full">
+              <PrimaryButton
+                onClick={addToEnquiry}
+                disabled={!enquiryValid}
+                icon={added ? <Check size={16} /> : <ShoppingBag size={16} />}
+              >
+                {added ? 'Added' : 'Add to enquiry'}
+              </PrimaryButton>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Floating controls, over the hero */}
       <div className="pointer-events-none fixed inset-x-0 top-0">
         <div className="mx-auto flex max-w-md items-center justify-between p-4">
-          <div className="pointer-events-auto">
+          <div className="pointer-events-auto rounded-lg border border-selvedge bg-cloth/90 shadow-sm backdrop-blur-sm">
             <IconButton
               icon={<ChevronLeft size={20} />}
               ariaLabel="Back to catalogue"
-              variant="outline"
+              variant="ghost"
               onClick={onBack}
             />
           </div>
           <div className="pointer-events-auto relative">
-            <IconButton
-              icon={<ShoppingBag size={20} />}
-              ariaLabel={`Open enquiry cart (${articleCount})`}
-              variant="outline"
-              onClick={() => void navigate({ to: '/enquiry' })}
-            />
+            <div className="rounded-lg border border-selvedge bg-cloth/90 shadow-sm backdrop-blur-sm">
+              <IconButton
+                icon={<ShoppingBag size={20} />}
+                ariaLabel={`Open enquiry cart (${articleCount})`}
+                variant="ghost"
+                onClick={() => void navigate({ to: '/enquiry' })}
+              />
+            </div>
             {articleCount > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-indigo px-1 font-mono text-[11px] text-cloth">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-orange px-1 font-mono text-[11px] text-cloth">
                 {articleCount}
               </span>
             ) : null}
