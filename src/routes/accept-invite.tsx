@@ -4,7 +4,7 @@ import AuthShell from '../components/AuthShell'
 import PasswordInput from '../components/PasswordInput'
 import PrimaryButton from '../components/PrimaryButton'
 import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/auth'
+import { homePathFor, useAuth } from '../lib/auth'
 
 export const Route = createFileRoute('/accept-invite')({
   component: AcceptInviteScreen,
@@ -18,6 +18,7 @@ function AcceptInviteScreen() {
 
   const [linkState, setLinkState] = useState<LinkState>('checking')
   const [tokenHash, setTokenHash] = useState<string | null>(null)
+  const [otpType, setOtpType] = useState<'invite' | 'recovery'>('invite')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -36,8 +37,12 @@ function AcceptInviteScreen() {
 
     const params = new URLSearchParams(window.location.search)
     const hash = params.get('token_hash') ?? params.get('token')
+    // Existing-user re-invites arrive as type=recovery; fresh invites as
+    // type=invite. Default to 'invite' when the param is absent.
+    const type = (params.get('type') as 'invite' | 'recovery') ?? 'invite'
     if (hash) {
       setTokenHash(hash)
+      setOtpType(type)
       setLinkState('ready')
     } else {
       setLinkState('invalid')
@@ -69,7 +74,7 @@ function AcceptInviteScreen() {
       }
       const { error: otpError } = await supabase.auth.verifyOtp({
         token_hash: tokenHash,
-        type: 'invite',
+        type: otpType,
       })
       if (otpError) {
         setError('This invite link is invalid or has expired.')
@@ -98,8 +103,8 @@ function AcceptInviteScreen() {
       console.error('brixon_activate_after_invite failed', activateError)
     }
 
-    await resolveIdentity(data.user.id)
-    void navigate({ to: '/catalogue' })
+    const resolved = await resolveIdentity(data.user.id)
+    void navigate({ to: homePathFor(resolved) })
   }
 
   if (linkState === 'checking') {

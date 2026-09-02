@@ -7,6 +7,7 @@ type Env = {
   SUPABASE_URL: string
   SUPABASE_ANON_KEY: string
   SUPABASE_SERVICE_ROLE_KEY: string
+  RESEND_API_KEY: string
   APP_URL?: string
 }
 
@@ -83,6 +84,154 @@ async function setBuyerStatus(env: Env, buyerId: string, status: string): Promis
 }
 
 // -------------------------------------------------------------
+// Invite via generate_link + Resend (Option A)
+//
+// The Supabase auto-send invite (/auth/v1/invite) renders an EMPTY
+// {{ .TokenHash }} in its email template, producing a broken link. Instead we
+// ask the Admin API to MINT the link and read its real hashed_token, then build
+// the URL ourselves and email it via Resend — exactly like the notify Worker.
+//
+// The frontend /accept-invite page reads token_hash from the QUERY STRING (it
+// ignores URL fragments) and calls verifyOtp, so the token_hash MUST be a query
+// param on the link we build.
+// -------------------------------------------------------------
+
+type InviteLinkResult =
+  | { ok: true; url: string; userId: string | null; existing: boolean }
+  | { ok: false; detail: string }
+
+// Shape of the fields we read from POST /auth/v1/admin/generate_link. The
+// endpoint returns the affected auth user's fields (incl. id) alongside the
+// link fields (hashed_token, action_link, ...).
+type GenerateLinkResponse = { id?: string; hashed_token?: string }
+
+async function generateLink(
+  env: Env,
+  type: 'invite' | 'recovery',
+  email: string,
+  redirectTo: string,
+  data?: Record<string, unknown>,
+): Promise<Response> {
+  const options: Record<string, unknown> = { redirect_to: redirectTo }
+  if (data) options.data = data
+  return adminFetch(env, '/auth/v1/admin/generate_link', {
+    method: 'POST',
+    body: JSON.stringify({ type, email, options }),
+  })
+}
+
+// Mint an invite link for `email`, creating the auth user if new. If the address
+// is already registered (type:'invite' rejects existing users), fall back to a
+// recovery link so they can still reach the app. `data` becomes user metadata
+// for a freshly-created user. Returns the ready-to-email URL plus the user id.
+async function generateInviteLink(
+  env: Env,
+  email: string,
+  appUrl: string,
+  data?: Record<string, unknown>,
+): Promise<InviteLinkResult> {
+  const redirectTo = `${appUrl}/accept-invite`
+
+  const inviteResp = await generateLink(env, 'invite', email, redirectTo, data)
+
+  if (inviteResp.ok) {
+    const parsed = (await inviteResp.json()) as GenerateLinkResponse
+    const hashedToken =
+      typeof parsed.hashed_token === 'string' ? parsed.hashed_token : ''
+    if (!hashedToken) {
+      return { ok: false, detail: 'generate_link returned no hashed_token' }
+    }
+    const url = `${appUrl}/accept-invite?token_hash=${encodeURIComponent(
+      hashedToken,
+    )}&type=invite`
+    return {
+      ok: true,
+      url,
+      userId: typeof parsed.id === 'string' ? parsed.id : null,
+      existing: false,
+    }
+  }
+
+  // Already-registered address: type:'invite' fails, so mint a recovery link.
+  // The link carries type=recovery (see the /accept-invite caveat noted in the
+  // change report — the page currently hardcodes type:'invite' in verifyOtp).
+  const detail = await errorSnippet(inviteResp)
+  const looksLikeExists =
+    inviteResp.status >= 400 &&
+    inviteResp.status < 500 &&
+    /already|registered|exists/i.test(detail)
+  if (!looksLikeExists) {
+    return { ok: false, detail }
+  }
+
+  const recoverResp = await generateLink(env, 'recovery', email, redirectTo)
+  if (!recoverResp.ok) {
+    return { ok: false, detail: await errorSnippet(recoverResp) }
+  }
+  const parsed = (await recoverResp.json()) as GenerateLinkResponse
+  const hashedToken =
+    typeof parsed.hashed_token === 'string' ? parsed.hashed_token : ''
+  if (!hashedToken) {
+    return { ok: false, detail: 'recovery generate_link returned no hashed_token' }
+  }
+  const url = `${appUrl}/accept-invite?token_hash=${encodeURIComponent(
+    hashedToken,
+  )}&type=recovery`
+  return {
+    ok: true,
+    url,
+    userId: typeof parsed.id === 'string' ? parsed.id : null,
+    existing: true,
+  }
+}
+
+// Send the branded invite email via Resend. Mirrors the notify Worker's sender
+// (same endpoint, headers, and from address). Returns true on success.
+async function sendInviteEmail(
+  env: Env,
+  to: string,
+  inviteUrl: string,
+  intro: string,
+): Promise<boolean> {
+  const resp = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'Brixon <noreply@brixonitaly.com>',
+      to,
+      subject: "You're invited to Brixon",
+      html: renderInviteEmail(inviteUrl, intro),
+    }),
+  })
+  return resp.ok
+}
+
+function renderInviteEmail(inviteUrl: string, intro: string): string {
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're invited to Brixon</title>
+</head>
+<body style="margin:0;padding:0;background:#EEEAE0;font-family:Georgia,'Times New Roman',serif;color:#1B1A17;">
+  <div style="max-width:520px;margin:0 auto;padding:32px 24px;">
+    <div style="background:#FBFAF6;border:1px solid #E0DACB;border-radius:14px;padding:36px 28px;">
+      <h2 style="font-size:30px;font-weight:500;margin:0 0 24px;">Brixon<span style="color:#2C3C63;">.</span></h2>
+      <h1 style="font-size:20px;font-weight:500;margin:0 0 12px;">You've been invited</h1>
+      <p style="font-size:14px;color:#54514A;line-height:1.6;margin:0 0 24px;">${intro}</p>
+      <a href="${inviteUrl}" style="display:inline-block;background:#2C3C63;color:#ffffff;text-decoration:none;padding:12px 26px;border-radius:10px;font-weight:600;font-size:14px;">Accept invitation</a>
+    </div>
+    <p style="text-align:center;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#9A9183;padding:24px 0;">If you weren't expecting this, you can ignore this email.</p>
+  </div>
+</body>
+</html>`
+}
+
+// -------------------------------------------------------------
 // POST /invite
 // Body: { email, fto_party_no, party_name, linked_rep_id? }
 // Sends the branded Supabase "Invite user" email via /auth/v1/invite, which
@@ -120,45 +269,26 @@ app.post('/invite', async (c) => {
     return c.json({ error: 'party_name required' }, 400)
   }
 
-  // 1. Invite the user. Unlike /auth/v1/admin/users, the invite endpoint both
-  //    creates the auth user AND sends the "Invite user" email template. The
-  //    redirect lands them on /accept-invite to set their password. The party
-  //    details ride along as user metadata.
+  // 1. Mint a real invite link (creates the auth user if new) and email it
+  //    ourselves via Resend. generate_link returns a populated hashed_token,
+  //    unlike the /auth/v1/invite auto-send whose template renders an empty
+  //    {{ .TokenHash }}. The party details ride along as user metadata for a
+  //    freshly-created user; the link lands them on /accept-invite.
   const appUrl = c.env.APP_URL ?? 'https://app.brixonitaly.com'
-  const redirectTo = `${appUrl}/accept-invite`
 
-  const inviteResp = await adminFetch(
-    c.env,
-    `/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`,
-    {
-      method: 'POST',
-      body: JSON.stringify({
-        email,
-        data: { fto_party_no: ftoPartyNo, party_name: partyName },
-      }),
-    },
-  )
+  const link = await generateInviteLink(c.env, email, appUrl, {
+    fto_party_no: ftoPartyNo,
+    party_name: partyName,
+  })
+  if (!link.ok) {
+    return c.json({ error: 'invite_failed', detail: link.detail }, 502)
+  }
+  const invitedExisting = link.existing
 
-  let authUserId: string | null = null
-  let invitedExisting = false
-
-  if (inviteResp.ok) {
-    const invited = (await inviteResp.json()) as { id?: string }
-    authUserId = typeof invited.id === 'string' ? invited.id : null
-  } else {
-    // If the address is already registered, recover: look up the existing auth
-    // user so we can still (re)link their buyer row instead of crashing.
-    const detail = await errorSnippet(inviteResp)
-    const looksLikeExists =
-      inviteResp.status >= 400 &&
-      inviteResp.status < 500 &&
-      /already|registered|exists/i.test(detail)
-
-    if (!looksLikeExists) {
-      return c.json({ error: 'invite_failed', detail }, 502)
-    }
-
-    invitedExisting = true
+  // generate_link returns the affected user's id; fall back to a lookup only if
+  // it's somehow absent, so we can still (re)link the buyer row.
+  let authUserId = link.userId
+  if (!authUserId) {
     const lookup = await adminFetch(
       c.env,
       `/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
@@ -173,17 +303,23 @@ app.post('/invite', async (c) => {
       )
       authUserId = typeof match?.id === 'string' ? match.id : null
     }
-
-    if (!authUserId) {
-      return c.json({ error: 'user_already_exists' }, 409)
-    }
   }
-
   if (!authUserId) {
     return c.json({ error: 'auth_user_missing_id' }, 502)
   }
 
-  // 2. Upsert the buyer row linked to the (new or existing) auth user, so a
+  // 2. Send the branded invite email. If it fails, stop — no false success.
+  const emailSent = await sendInviteEmail(
+    c.env,
+    email,
+    link.url,
+    'The Brixon desk has invited you to access the fabric catalogue. Tap below to set your password and sign in.',
+  )
+  if (!emailSent) {
+    return c.json({ error: 'invite_email_failed', invited_existing: invitedExisting }, 502)
+  }
+
+  // 3. Upsert the buyer row linked to the (new or existing) auth user, so a
   //    re-invite relinks instead of creating a duplicate.
   const upsertResp = await adminFetch(
     c.env,
@@ -212,46 +348,10 @@ app.post('/invite', async (c) => {
     return c.json({ error: 'buyer_id_missing' }, 502)
   }
 
-  // 3. Make sure a usable link actually reaches the invitee.
-  //    - Fresh address: /auth/v1/invite (above) already sent the branded
-  //      "Invite user" email — nothing more to do.
-  //    - Already-registered address: /auth/v1/invite sends NOTHING for an
-  //      existing user, so without this they'd get silent nothing. Send a
-  //      Supabase-managed recovery email (the same transactional mechanism
-  //      /force-reset uses) so they receive a working link to set a password
-  //      and reach the app. Landing on /reset-password mirrors force-reset.
-  let recoverySent = false
-  if (invitedExisting) {
-    const recoverRedirect = `${appUrl}/reset-password`
-    const recover = await adminFetch(
-      c.env,
-      `/auth/v1/recover?redirect_to=${encodeURIComponent(recoverRedirect)}`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ email }),
-      },
-    )
-    if (!recover.ok) {
-      // The buyer row is linked, but no link went out. Report the failure
-      // honestly rather than a false success, so the admin can retry.
-      return c.json(
-        {
-          error: 'recovery_send_failed',
-          detail: await errorSnippet(recover),
-          buyer_id: buyerId,
-          invited_existing: true,
-        },
-        502,
-      )
-    }
-    recoverySent = true
-  }
-
   return c.json({
     ok: true,
     buyer_id: buyerId,
     invited_existing: invitedExisting,
-    recovery_sent: recoverySent,
   })
 })
 
@@ -335,41 +435,19 @@ app.post('/invite-admin', async (c) => {
     permColumns[`perm_${key}`] = Boolean(permsInput[key])
   }
 
-  // 1. Invite the user — creates the auth user AND sends the branded invite
-  //    email. They land on /reset-password to set a password. The display name
-  //    rides along as user metadata.
+  // 1. Mint a real invite link (creates the auth user if new) and email it
+  //    ourselves via Resend — same as POST /invite. They land on /accept-invite
+  //    to set a password. The display name rides along as user metadata.
   const appUrl = c.env.APP_URL ?? 'https://app.brixonitaly.com'
-  const redirectTo = `${appUrl}/reset-password`
 
-  const inviteResp = await adminFetch(
-    c.env,
-    `/auth/v1/invite?redirect_to=${encodeURIComponent(redirectTo)}`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ email, data: { name } }),
-    },
-  )
+  const link = await generateInviteLink(c.env, email, appUrl, { name })
+  if (!link.ok) {
+    return c.json({ error: 'invite_failed', detail: link.detail }, 502)
+  }
+  const invitedExisting = link.existing
 
-  let authUserId: string | null = null
-  let invitedExisting = false
-
-  if (inviteResp.ok) {
-    const invited = (await inviteResp.json()) as { id?: string }
-    authUserId = typeof invited.id === 'string' ? invited.id : null
-  } else {
-    // Already-registered address: look up the existing auth user so we can
-    // still (re)link their admin row instead of crashing.
-    const detail = await errorSnippet(inviteResp)
-    const looksLikeExists =
-      inviteResp.status >= 400 &&
-      inviteResp.status < 500 &&
-      /already|registered|exists/i.test(detail)
-
-    if (!looksLikeExists) {
-      return c.json({ error: 'invite_failed', detail }, 502)
-    }
-
-    invitedExisting = true
+  let authUserId = link.userId
+  if (!authUserId) {
     const lookup = await adminFetch(
       c.env,
       `/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
@@ -384,17 +462,23 @@ app.post('/invite-admin', async (c) => {
       )
       authUserId = typeof match?.id === 'string' ? match.id : null
     }
-
-    if (!authUserId) {
-      return c.json({ error: 'user_already_exists' }, 409)
-    }
   }
-
   if (!authUserId) {
     return c.json({ error: 'auth_user_missing_id' }, 502)
   }
 
-  // 2. Upsert the admin row keyed on id = the auth user id, so a re-invite
+  // 2. Send the branded invite email. If it fails, stop — no false success.
+  const emailSent = await sendInviteEmail(
+    c.env,
+    email,
+    link.url,
+    'The Brixon admin desk has invited you to the staff console. Tap below to set your password and sign in.',
+  )
+  if (!emailSent) {
+    return c.json({ error: 'invite_email_failed', invited_existing: invitedExisting }, 502)
+  }
+
+  // 3. Upsert the admin row keyed on id = the auth user id, so a re-invite
   //    relinks instead of creating a duplicate.
   const upsertResp = await adminFetch(
     c.env,
@@ -422,41 +506,10 @@ app.post('/invite-admin', async (c) => {
     return c.json({ error: 'admin_id_missing' }, 502)
   }
 
-  // 3. Make sure a usable link actually reaches the invitee.
-  //    - Fresh address: /auth/v1/invite already sent the branded email.
-  //    - Already-registered address: /auth/v1/invite sends NOTHING for an
-  //      existing user, so send a Supabase-managed recovery email (the same
-  //      mechanism /force-reset uses) landing on /reset-password.
-  let recoverySent = false
-  if (invitedExisting) {
-    const recoverRedirect = `${appUrl}/reset-password`
-    const recover = await adminFetch(
-      c.env,
-      `/auth/v1/recover?redirect_to=${encodeURIComponent(recoverRedirect)}`,
-      {
-        method: 'POST',
-        body: JSON.stringify({ email }),
-      },
-    )
-    if (!recover.ok) {
-      return c.json(
-        {
-          error: 'recovery_send_failed',
-          detail: await errorSnippet(recover),
-          admin_id: adminId,
-          invited_existing: true,
-        },
-        502,
-      )
-    }
-    recoverySent = true
-  }
-
   return c.json({
     ok: true,
     admin_id: adminId,
     invited_existing: invitedExisting,
-    recovery_sent: recoverySent,
   })
 })
 

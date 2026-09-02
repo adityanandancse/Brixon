@@ -138,6 +138,47 @@ export default function SignInScreen() {
           </div>
         </form>
       </div>
+
+      {/*
+        Policy footer — required on the public sign-in screen (both "/" and
+        "/login") so an unauthenticated visitor can reach the legal pages
+        (app-store + Razorpay requirement). Plain anchors point at the public
+        PublicLayout routes; they resolve without a session.
+      */}
+      <footer className="mt-12 border-t border-selvedge pt-6">
+        <nav
+          aria-label="Legal"
+          className="flex flex-wrap items-center justify-center font-grotesk text-xs text-ink-soft"
+        >
+          <a
+            href="/privacy"
+            className="inline-flex min-h-[44px] items-center px-3 transition-colors hover:text-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo/40"
+          >
+            Privacy
+          </a>
+          <span aria-hidden="true" className="text-thread">
+            ·
+          </span>
+          <a
+            href="/terms"
+            className="inline-flex min-h-[44px] items-center px-3 transition-colors hover:text-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo/40"
+          >
+            Terms
+          </a>
+          <span aria-hidden="true" className="text-thread">
+            ·
+          </span>
+          <a
+            href="/refund"
+            className="inline-flex min-h-[44px] items-center px-3 transition-colors hover:text-indigo hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo/40"
+          >
+            Refund
+          </a>
+        </nav>
+        <p className="mt-1 text-center font-mono text-[11px] tracking-wide text-thread">
+          © Fine Thread Overseas
+        </p>
+      </footer>
     </AuthShell>
   )
 }
