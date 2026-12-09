@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { Check, Mail, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react'
 import AdminShell from '../../../components/AdminShell'
@@ -399,20 +399,28 @@ function AddStaffModal({
   const [permissions, setPermissions] =
     useState<AdminPermissionFlags>(EMPTY_PERMISSIONS)
   const [saving, setSaving] = useState(false)
+  // Synchronous lock: `saving` state flips only on re-render, so a fast
+  // double-click can pass `if (saving)` twice and fire two invites, minting
+  // two tokens (the second invalidates the first email's link). The ref blocks
+  // the second call in the same tick, before React re-renders.
+  const savingRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
-    if (saving) return
+    if (savingRef.current) return
+    savingRef.current = true
     setError(null)
 
     const cleanName = name.trim()
     const cleanEmail = email.trim()
     if (!cleanName) {
       setError('Name is required.')
+      savingRef.current = false
       return
     }
     if (!cleanEmail) {
       setError('Email is required.')
+      savingRef.current = false
       return
     }
 
@@ -430,6 +438,7 @@ function AddStaffModal({
           : raw,
       )
       setSaving(false)
+      savingRef.current = false
     }
   }
 

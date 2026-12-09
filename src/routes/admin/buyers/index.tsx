@@ -11,11 +11,7 @@ import RequireAdmin from '../../../lib/require-admin'
 import { RequirePermission } from '../../../lib/require-permission'
 import { useAdminPermissions } from '../../../lib/admin-permissions'
 import { supabase } from '../../../lib/supabase'
-import {
-  forceReset,
-  inviteBuyer,
-  listBuyers,
-} from '../../../lib/admin-api'
+import { forceReset, listBuyers } from '../../../lib/admin-api'
 import type { Buyer } from '../../../lib/admin-api'
 
 export const Route = createFileRoute('/admin/buyers/')({
@@ -79,6 +75,7 @@ function AdminBuyersView() {
   const canManageBuyers = permissions.manage_buyers
   const canEditBilling = permissions.edit_billing
   const canManageDiscounts = permissions.manage_discounts
+  const canManageCatalogue = permissions.manage_catalogue
   const canManageRm = permissions.manage_rm
 
   const [buyers, setBuyers] = useState<Buyer[]>([])
@@ -91,15 +88,8 @@ function AdminBuyersView() {
   const [notice, setNotice] = useState<string | null>(null)
   const [editingBuyer, setEditingBuyer] = useState<Buyer | null>(null)
   const [discountBuyer, setDiscountBuyer] = useState<Buyer | null>(null)
+  const [hiddenBuyer, setHiddenBuyer] = useState<Buyer | null>(null)
   const [editBuyerRecord, setEditBuyerRecord] = useState<Buyer | null>(null)
-
-  // Invite form
-  const [partyNo, setPartyNo] = useState('')
-  const [partyName, setPartyName] = useState('')
-  const [email, setEmail] = useState('')
-  const [inviting, setInviting] = useState(false)
-  const [inviteMsg, setInviteMsg] = useState<string | null>(null)
-  const [inviteError, setInviteError] = useState<string | null>(null)
 
   const refresh = async () => {
     setLoading(true)
@@ -181,38 +171,6 @@ function AdminBuyersView() {
     }
   }
 
-  const doInvite = async () => {
-    if (inviting) return
-    setInviteMsg(null)
-    setInviteError(null)
-
-    const cleanEmail = email.trim()
-    const cleanNo = partyNo.trim()
-    const cleanName = partyName.trim()
-    if (!cleanNo || !cleanName || !cleanEmail) {
-      setInviteError('Party number, party name and email are all required.')
-      return
-    }
-
-    setInviting(true)
-    try {
-      await inviteBuyer({
-        email: cleanEmail,
-        fto_party_no: cleanNo,
-        party_name: cleanName,
-      })
-      setInviteMsg(`Invite sent to ${cleanEmail}.`)
-      setPartyNo('')
-      setPartyName('')
-      setEmail('')
-      await refresh()
-    } catch (err) {
-      setInviteError(err instanceof Error ? err.message : 'Invite failed.')
-    } finally {
-      setInviting(false)
-    }
-  }
-
   return (
     <AdminShell eyebrow="Brixon Admin" title="Buyers" activeTab="buyers">
       <div className="space-y-6">
@@ -242,7 +200,7 @@ function AdminBuyersView() {
             ) : buyers.length === 0 ? (
               <div className="py-16 text-center">
                 <p className="font-grotesk text-sm text-thread">
-                  No buyers yet. Send the first invite.
+                  No buyers yet.
                 </p>
               </div>
             ) : (
@@ -292,6 +250,11 @@ function AdminBuyersView() {
                             {canManageDiscounts && buyer.fto_party_no ? (
                               <ActionButton onClick={() => setDiscountBuyer(buyer)}>
                                 Manage discounts
+                              </ActionButton>
+                            ) : null}
+                            {canManageCatalogue ? (
+                              <ActionButton onClick={() => setHiddenBuyer(buyer)}>
+                                Hidden articles
                               </ActionButton>
                             ) : null}
                             {canManageBuyers ? (
@@ -347,67 +310,8 @@ function AdminBuyersView() {
             )}
           </div>
 
-          {/* RIGHT COLUMN — invite + relationship manager, each permission-gated */}
+          {/* RIGHT COLUMN — relationship manager, permission-gated */}
           <div className="space-y-6">
-          {/* INVITE PANEL — creating buyers is buyer management */}
-          {canManageBuyers ? (
-          <div className="space-y-4 rounded-xl border border-selvedge bg-cloth p-5">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
-              New buyer
-            </h2>
-
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
-                Link to FTO party
-              </div>
-              {/* A live FTO party autocomplete is a later enhancement; for now
-                  the desk types the party number and display name directly. */}
-              <InputField
-                label="Party number"
-                value={partyNo}
-                onChange={setPartyNo}
-                placeholder="P051"
-              />
-              <InputField
-                label="Party name"
-                value={partyName}
-                onChange={setPartyName}
-                placeholder="Kapoor Textiles"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
-                Contact email · invite link
-              </div>
-              <InputField
-                label="Email"
-                type="email"
-                value={email}
-                onChange={setEmail}
-                placeholder="buyer@house.com"
-                leadingIcon={<Mail size={18} />}
-              />
-            </div>
-
-            {inviteError ? (
-              <p className="font-grotesk text-sm text-out">{inviteError}</p>
-            ) : null}
-            {inviteMsg ? (
-              <p className="font-grotesk text-sm text-avail">{inviteMsg}</p>
-            ) : null}
-
-            <div className="[&>button]:w-full">
-              <PrimaryButton
-                onClick={() => void doInvite()}
-                disabled={inviting}
-              >
-                {inviting ? 'Sending…' : 'Send invite'}
-              </PrimaryButton>
-            </div>
-          </div>
-          ) : null}
-
           {canManageRm ? <RelationshipManagerPanel /> : null}
           </div>
         </div>
@@ -429,6 +333,13 @@ function AdminBuyersView() {
         <DiscountManagerModal
           buyer={discountBuyer}
           onClose={() => setDiscountBuyer(null)}
+        />
+      ) : null}
+
+      {hiddenBuyer ? (
+        <HiddenArticlesModal
+          buyer={hiddenBuyer}
+          onClose={() => setHiddenBuyer(null)}
         />
       ) : null}
 
@@ -1456,6 +1367,404 @@ function DiscountManagerModal({
                   : form.id
                     ? 'Save changes'
                     : 'Add discount'}
+              </PrimaryButton>
+            </div>
+          </section>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="border-t border-selvedge px-5 py-4 [&_button]:w-full">
+          <GhostButton onClick={onClose} disabled={busy}>
+            Done
+          </GhostButton>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---- HIDDEN ARTICLES -------------------------------------------------------
+
+type HiddenRuleType = 'article' | 'range' | 'item' | 'brand'
+
+/** A hidden-article rule as returned by brixon_list_buyer_hidden_rules. */
+interface HiddenRule {
+  id: string
+  rule_type: HiddenRuleType
+  article_no: string | null
+  range_start: number | null
+  range_end: number | null
+  match_value: string | null
+}
+
+/** Article facets used to populate the Item / Brand selectors. */
+interface ArticleFacets {
+  items: string[]
+  brands: string[]
+}
+
+/** The add form — plain strings so blanks round-trip cleanly to null. */
+interface HiddenForm {
+  rule_type: HiddenRuleType
+  article_no: string
+  range_start: string
+  range_end: string
+  match_value: string
+}
+
+const EMPTY_HIDDEN_FORM: HiddenForm = {
+  rule_type: 'article',
+  article_no: '',
+  range_start: '',
+  range_end: '',
+  match_value: '',
+}
+
+/** A readable one-line label for a rule, by type. */
+function hiddenRuleLabel(rule: HiddenRule): string {
+  switch (rule.rule_type) {
+    case 'article':
+      return `Article ${rule.article_no ?? '—'}`
+    case 'range':
+      return `Range ${rule.range_start ?? '—'}–${rule.range_end ?? '—'}`
+    case 'item':
+      return `Item · ${rule.match_value ?? '—'}`
+    case 'brand':
+      return `Brand · ${rule.match_value ?? '—'}`
+    default:
+      return rule.rule_type
+  }
+}
+
+/** Turn the hidden-rule RPCs' coded errors into a readable line for the desk. */
+function hiddenRuleErrorMessage(raw: string): string {
+  if (raw.includes('not_admin')) {
+    return 'You do not have permission to manage hidden articles.'
+  }
+  if (raw.includes('article_required')) {
+    return 'Enter an article number.'
+  }
+  if (raw.includes('range_required')) {
+    return 'Enter both a start and an end for the range.'
+  }
+  if (raw.includes('invalid_range')) {
+    return 'The start must be on or before the end.'
+  }
+  if (raw.includes('match_value_required')) {
+    return 'Choose a value to hide.'
+  }
+  if (raw.includes('buyer_not_found')) {
+    return 'That buyer was not found.'
+  }
+  return 'Couldn’t add the rule. Please try again.'
+}
+
+/**
+ * Per-buyer hidden-article manager. Lists the buyer's current hide rules and
+ * offers an add form; both call the brixon_*_buyer_hidden_rule RPCs (which
+ * enforce is_admin). Keyed by the buyer's id (uuid), not the FTO party link.
+ */
+function HiddenArticlesModal({
+  buyer,
+  onClose,
+}: {
+  buyer: Buyer
+  onClose: () => void
+}) {
+  const [rules, setRules] = useState<HiddenRule[]>([])
+  const [facets, setFacets] = useState<ArticleFacets>({ items: [], brands: [] })
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  const [form, setForm] = useState<HiddenForm>(EMPTY_HIDDEN_FORM)
+  const [adding, setAdding] = useState(false)
+  const [addError, setAddError] = useState<string | null>(null)
+  const [savedMsg, setSavedMsg] = useState<string | null>(null)
+  const [removingId, setRemovingId] = useState<string | null>(null)
+
+  const loadRules = async () => {
+    setLoading(true)
+    setLoadError(null)
+    try {
+      const { data, error } = await supabase.rpc(
+        'brixon_list_buyer_hidden_rules',
+        { p_buyer_id: buyer.id },
+      )
+      if (error) throw new Error(error.message)
+      setRules((data ?? []) as HiddenRule[])
+    } catch (err) {
+      console.error('brixon_list_buyer_hidden_rules failed', err)
+      setLoadError('Couldn’t load hidden-article rules. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadRules()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buyer.id])
+
+  // Facets drive the Item / Brand selectors; fetched once per open.
+  useEffect(() => {
+    let active = true
+    supabase.rpc('brixon_list_article_facets').then(({ data }) => {
+      if (!active) return
+      const row = (data ?? {}) as Partial<ArticleFacets>
+      setFacets({
+        items: Array.isArray(row.items) ? row.items : [],
+        brands: Array.isArray(row.brands) ? row.brands : [],
+      })
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const setField = <K extends keyof HiddenForm>(
+    key: K,
+    value: HiddenForm[K],
+  ) => setForm((prev) => ({ ...prev, [key]: value }))
+
+  // Switching rule type clears the value fields so a stale entry can't leak.
+  const setType = (rule_type: HiddenRuleType) => {
+    setForm({ ...EMPTY_HIDDEN_FORM, rule_type })
+    setAddError(null)
+  }
+
+  // '' -> null; otherwise the parsed number (invalid stays null and lets the
+  // RPC raise the precise 'range_required'/'invalid_range' error).
+  const numOrNull = (raw: string): number | null => {
+    const t = raw.trim()
+    if (t === '') return null
+    const n = Number(t)
+    return Number.isFinite(n) ? n : null
+  }
+
+  const add = async () => {
+    if (adding) return
+    setAdding(true)
+    setAddError(null)
+    setSavedMsg(null)
+    const t = form.rule_type
+    try {
+      const { error } = await supabase.rpc('brixon_add_buyer_hidden_rule', {
+        p_buyer_id: buyer.id,
+        p_rule_type: t,
+        p_article_no: t === 'article' ? form.article_no.trim() || null : null,
+        p_range_start: t === 'range' ? numOrNull(form.range_start) : null,
+        p_range_end: t === 'range' ? numOrNull(form.range_end) : null,
+        p_match_value:
+          t === 'item' || t === 'brand' ? form.match_value || null : null,
+      })
+      if (error) throw new Error(error.message)
+      setForm({ ...EMPTY_HIDDEN_FORM, rule_type: t })
+      setSavedMsg('Rule added.')
+      await loadRules()
+    } catch (err) {
+      console.error('brixon_add_buyer_hidden_rule failed', err)
+      const raw = err instanceof Error ? err.message : String(err)
+      setAddError(hiddenRuleErrorMessage(raw))
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  const remove = async (rule: HiddenRule) => {
+    if (removingId) return
+    const ok = window.confirm('Remove this hidden-article rule?')
+    if (!ok) return
+    setRemovingId(rule.id)
+    setAddError(null)
+    setSavedMsg(null)
+    try {
+      const { error } = await supabase.rpc('brixon_remove_buyer_hidden_rule', {
+        p_id: rule.id,
+      })
+      if (error) throw new Error(error.message)
+      setSavedMsg('Rule removed.')
+      await loadRules()
+    } catch (err) {
+      console.error('brixon_remove_buyer_hidden_rule failed', err)
+      const raw = err instanceof Error ? err.message : String(err)
+      setAddError(hiddenRuleErrorMessage(raw))
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
+  const type = form.rule_type
+  const busy = adding || removingId != null
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={() => (busy ? undefined : onClose())}
+        className="absolute inset-0 bg-ink/40"
+      />
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-selvedge bg-paper shadow-xl sm:rounded-2xl">
+        {/* HEADER */}
+        <div className="flex items-center justify-between border-b border-selvedge px-5 py-4">
+          <div>
+            <h2 className="font-fraunces text-lg text-ink">Hidden articles</h2>
+            <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              {buyer.party_name ?? 'Buyer'}
+            </div>
+          </div>
+          <IconButton
+            icon={<X size={18} />}
+            ariaLabel="Close"
+            variant="ghost"
+            onClick={onClose}
+            disabled={busy}
+          />
+        </div>
+
+        {/* BODY */}
+        <div className="space-y-6 overflow-y-auto px-5 py-5">
+          <p className="rounded-lg border border-selvedge bg-cloth px-3 py-2 font-grotesk text-xs leading-relaxed text-ink-soft">
+            Rules hide matching articles from this buyer only. They apply across
+            the catalogue, search and saved items.
+          </p>
+
+          {/* CURRENT RULES */}
+          <section className="space-y-3">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
+              Current rules · {loading ? '—' : rules.length}
+            </div>
+
+            {loading ? (
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+                Loading…
+              </p>
+            ) : loadError ? (
+              <p className="font-grotesk text-sm text-out">{loadError}</p>
+            ) : rules.length === 0 ? (
+              <p className="font-grotesk text-sm text-thread">
+                No hidden-article rules for this buyer.
+              </p>
+            ) : (
+              <div className="border-t border-selvedge [&>div:last-child]:border-b-0">
+                {rules.map((rule) => (
+                  <div
+                    key={rule.id}
+                    className="flex items-center justify-between gap-3 border-b border-selvedge py-3"
+                  >
+                    <div className="min-w-0 flex-1 font-mono text-sm text-ink">
+                      {hiddenRuleLabel(rule)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void remove(rule)}
+                      disabled={busy}
+                      aria-label="Remove rule"
+                      className="relative flex-shrink-0 rounded-lg border border-selvedge bg-paper p-2 text-out transition before:absolute before:-inset-2 before:content-[''] hover:bg-out/10 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* ADD FORM */}
+          <section className="space-y-4 border-t border-selvedge pt-5">
+            <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
+              Add rule
+            </div>
+
+            {/* TYPE */}
+            <div className="space-y-1.5">
+              <span className="block font-grotesk text-sm text-ink-soft">
+                Rule type
+              </span>
+              <Segmented<HiddenRuleType>
+                value={type}
+                onChange={setType}
+                disabled={adding}
+                options={[
+                  { value: 'article', label: 'Article' },
+                  { value: 'range', label: 'Range' },
+                  { value: 'item', label: 'Item' },
+                  { value: 'brand', label: 'Brand' },
+                ]}
+              />
+            </div>
+
+            {/* MATCHING INPUT(S) BY TYPE */}
+            {type === 'article' ? (
+              <DiscountInput
+                label="Article number"
+                value={form.article_no}
+                onChange={(v) => setField('article_no', v)}
+                placeholder="e.g. 103074"
+              />
+            ) : type === 'range' ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <DiscountInput
+                  label="Range start"
+                  value={form.range_start}
+                  onChange={(v) => setField('range_start', v)}
+                  placeholder="103000"
+                />
+                <DiscountInput
+                  label="Range end"
+                  value={form.range_end}
+                  onChange={(v) => setField('range_end', v)}
+                  placeholder="103999"
+                />
+              </div>
+            ) : type === 'item' ? (
+              <label className="block space-y-1.5">
+                <span className="block font-grotesk text-sm text-ink-soft">
+                  Item
+                </span>
+                <select
+                  value={form.match_value}
+                  onChange={(e) => setField('match_value', e.target.value)}
+                  className="w-full rounded-lg border border-selvedge bg-cloth px-3 py-3 font-mono text-sm text-ink focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
+                >
+                  <option value="">Select an item…</option>
+                  {facets.items.map((it) => (
+                    <option key={it} value={it}>
+                      {it}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <label className="block space-y-1.5">
+                <span className="block font-grotesk text-sm text-ink-soft">
+                  Brand
+                </span>
+                <select
+                  value={form.match_value}
+                  onChange={(e) => setField('match_value', e.target.value)}
+                  className="w-full rounded-lg border border-selvedge bg-cloth px-3 py-3 font-mono text-sm text-ink focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
+                >
+                  <option value="">Select a brand…</option>
+                  {facets.brands.map((b) => (
+                    <option key={b} value={b}>
+                      {b}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {addError ? (
+              <p className="font-grotesk text-sm text-out">{addError}</p>
+            ) : null}
+            {savedMsg && !addError ? (
+              <p className="font-grotesk text-sm text-avail">{savedMsg}</p>
+            ) : null}
+
+            <div className="[&>button]:w-full">
+              <PrimaryButton onClick={() => void add()} disabled={adding}>
+                {adding ? 'Adding…' : 'Add rule'}
               </PrimaryButton>
             </div>
           </section>

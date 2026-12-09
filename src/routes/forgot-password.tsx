@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Mail } from 'lucide-react'
 import AuthShell from '../components/AuthShell'
 import InputField from '../components/InputField'
@@ -11,8 +11,8 @@ export const Route = createFileRoute('/forgot-password')({
 })
 
 function ForgotPasswordScreen() {
+  const navigate = useNavigate()
   const [email, setEmail] = useState('')
-  const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   const handleSubmit = async () => {
@@ -20,25 +20,13 @@ function ForgotPasswordScreen() {
     setSubmitting(true)
 
     // Deliberately ignore the result: never reveal whether an account exists.
-    await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
+    await supabase.auth.resetPasswordForEmail(email.trim())
 
     setSubmitting(false)
-    setSent(true)
-  }
-
-  if (sent) {
-    return (
-      <AuthShell>
-        <div className="space-y-2 text-center">
-          <h1 className="font-fraunces text-xl text-ink">Check your inbox</h1>
-          <p className="font-grotesk text-sm text-ink-soft">
-            If an account exists for that email, a reset link is on its way.
-          </p>
-        </div>
-      </AuthShell>
-    )
+    void navigate({
+      to: '/reset-password',
+      search: { email: email.trim() },
+    })
   }
 
   return (
@@ -62,7 +50,7 @@ function ForgotPasswordScreen() {
 
         <div className="[&>button]:w-full">
           <PrimaryButton onClick={handleSubmit} disabled={submitting}>
-            {submitting ? 'Sending…' : 'Send reset link'}
+            {submitting ? 'Sending…' : 'Send reset code'}
           </PrimaryButton>
         </div>
 

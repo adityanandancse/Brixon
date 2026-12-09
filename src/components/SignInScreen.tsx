@@ -127,8 +127,11 @@ export default function SignInScreen() {
           </div>
 
           <div className="space-y-3 pt-2">
-            <p className="text-center font-mono text-[11px] tracking-wide text-thread">
-              Invite only · contact your Brixon rep for access
+            <p className="text-center font-grotesk text-xs text-ink-soft">
+              New to Brixon?{' '}
+              <a href="/signup" className="text-indigo hover:underline">
+                Create an account
+              </a>
             </p>
             <p className="text-center font-grotesk text-xs text-ink-soft">
               <a href="/forgot-password" className="text-indigo hover:underline">

@@ -9,6 +9,7 @@ import RequireBuyer from '../../lib/require-buyer'
 import { useAuth } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { useEnquiryCart } from '../../lib/enquiry-cart'
+import { ARTICLE_UNAVAILABLE_MESSAGE, isArticleHiddenError } from '../../lib/order-errors'
 
 export const Route = createFileRoute('/enquiry/')({ component: EnquiryScreen })
 
@@ -61,7 +62,11 @@ function EnquiryCartView() {
     })
 
     if (rpcError) {
-      setError("Couldn't send your enquiry. Please try again.")
+      setError(
+        isArticleHiddenError(rpcError.message)
+          ? ARTICLE_UNAVAILABLE_MESSAGE
+          : "Couldn't send your enquiry. Please try again.",
+      )
       setSubmitting(false)
       return
     }
