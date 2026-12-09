@@ -14,6 +14,7 @@ import { pushRecentlyViewed } from '../lib/recently-viewed'
 import { useAuth } from '../lib/auth'
 import { useEnquiryCart } from '../lib/enquiry-cart'
 import { useBuyerAccess, canOrder, ORDER_BLOCKED_NOTE } from '../lib/buyer-access'
+import { ARTICLE_UNAVAILABLE_MESSAGE, isArticleHiddenError } from '../lib/order-errors'
 
 export const Route = createFileRoute('/article/$id')({
   component: ArticleScreen,
@@ -173,7 +174,11 @@ function ArticleDetailView({
     })
     if (error || !data) {
       setPlacing(false)
-      setOrderError("Couldn't place your order. Please try again.")
+      setOrderError(
+        isArticleHiddenError(error?.message)
+          ? ARTICLE_UNAVAILABLE_MESSAGE
+          : "Couldn't place your order. Please try again.",
+      )
       return
     }
     const receipt = data as {

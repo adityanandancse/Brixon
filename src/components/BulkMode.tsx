@@ -7,6 +7,7 @@ import PrimaryButton from './PrimaryButton'
 import GhostButton from './GhostButton'
 import { supabase } from '../lib/supabase'
 import { useBuyerAccess, canOrder, ORDER_BLOCKED_NOTE } from '../lib/buyer-access'
+import { ARTICLE_UNAVAILABLE_MESSAGE, isArticleHiddenError } from '../lib/order-errors'
 
 /** Raw entry from brixon_bulk_lookup — `found` gates the optional fields. */
 interface BulkLookupEntry {
@@ -177,7 +178,11 @@ export default function BulkMode() {
         { p_items: priced },
       )
       if (orderErr || !data) {
-        setError("Couldn't place your order. Please try again.")
+        setError(
+          isArticleHiddenError(orderErr?.message)
+            ? ARTICLE_UNAVAILABLE_MESSAGE
+            : "Couldn't place your order. Please try again.",
+        )
         setSubmitting(false)
         return
       }
@@ -224,9 +229,12 @@ export default function BulkMode() {
         { p_items: unpriced, p_notes: note.trim() || null },
       )
       if (enquiryErr || !data) {
+        const hidden = isArticleHiddenError(enquiryErr?.message)
         if (orderOutcome) {
           setError(
-            `Your order ${orderOutcome.order_ref} was placed, but the enquiry items couldn't be added. Please try those again.`,
+            hidden
+              ? `Your order ${orderOutcome.order_ref} was placed. ${ARTICLE_UNAVAILABLE_MESSAGE}`
+              : `Your order ${orderOutcome.order_ref} was placed, but the enquiry items couldn't be added. Please try those again.`,
           )
           const orderedNos = new Set(priced.map((p) => p.article_no))
           setSelection((prev) => {
@@ -236,7 +244,11 @@ export default function BulkMode() {
           })
           setResults((prev) => prev.filter((row) => !orderedNos.has(row.article_no)))
         } else {
-          setError("Couldn't submit your enquiry. Please try again.")
+          setError(
+            hidden
+              ? ARTICLE_UNAVAILABLE_MESSAGE
+              : "Couldn't submit your enquiry. Please try again.",
+          )
         }
         setSubmitting(false)
         return
