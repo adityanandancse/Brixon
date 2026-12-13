@@ -3,7 +3,7 @@ import BrixonLogo from './BrixonLogo'
 
 export default function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper px-6 py-16 sm:py-24">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-6 pb-16 pt-[calc(4rem+env(safe-area-inset-top,0px))] sm:pb-24 sm:pt-[calc(6rem+env(safe-area-inset-top,0px))]">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center gap-5">
           <BrixonLogo size="lg" />
