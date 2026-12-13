@@ -140,7 +140,7 @@ export default function AdminShell({
   return (
     <div className="min-h-dvh bg-paper">
       {/* FIXED TOP BAR */}
-      <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper">
+      <header className="pt-safe fixed inset-x-0 top-0 z-30 border-b border-selvedge bg-paper pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]">
         <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
           <IconButton
             icon={<Menu size={20} />}
@@ -202,7 +202,7 @@ export default function AdminShell({
       </header>
 
       {/* SCROLLABLE CONTENT */}
-      <main className="mx-auto min-h-dvh max-w-4xl px-5 pb-24 pt-20">
+      <main className="mx-auto min-h-dvh max-w-4xl px-5 pb-24 pt-[calc(5rem+env(safe-area-inset-top,0px))]">
         {children}
       </main>
 
