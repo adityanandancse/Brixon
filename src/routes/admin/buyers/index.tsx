@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Mail, MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react'
+import { Check, Mail, MessageCircle, Pencil, Phone, Trash2, X } from 'lucide-react'
 import AdminShell from '../../../components/AdminShell'
 import Avatar from '../../../components/Avatar'
 import InputField from '../../../components/InputField'
@@ -88,8 +88,23 @@ function AdminBuyersView() {
   const [notice, setNotice] = useState<string | null>(null)
   const [editingBuyer, setEditingBuyer] = useState<Buyer | null>(null)
   const [discountBuyer, setDiscountBuyer] = useState<Buyer | null>(null)
+  const [allowedBuyer, setAllowedBuyer] = useState<Buyer | null>(null)
+  const [allowedCounts, setAllowedCounts] = useState<Record<string, number>>({})
   const [hiddenBuyer, setHiddenBuyer] = useState<Buyer | null>(null)
   const [editBuyerRecord, setEditBuyerRecord] = useState<Buyer | null>(null)
+
+  // Best-effort allow-list counts (admin RLS read on brixon_buyer_allowed_brands)
+  // so the action button can show "ALLOWED BRANDS · N". Never blocks the list.
+  const loadAllowedCounts = async () => {
+    const { data } = await supabase
+      .from('brixon_buyer_allowed_brands')
+      .select('buyer_id')
+    const map: Record<string, number> = {}
+    for (const row of (data ?? []) as { buyer_id: string }[]) {
+      map[row.buyer_id] = (map[row.buyer_id] ?? 0) + 1
+    }
+    setAllowedCounts(map)
+  }
 
   const refresh = async () => {
     setLoading(true)
@@ -106,6 +121,7 @@ function AdminBuyersView() {
         map[row.buyer_id] = (map[row.buyer_id] ?? 0) + 1
       }
       setCounts(map)
+      void loadAllowedCounts()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load buyers.')
     } finally {
@@ -253,6 +269,13 @@ function AdminBuyersView() {
                               </ActionButton>
                             ) : null}
                             {canManageCatalogue ? (
+                              <ActionButton onClick={() => setAllowedBuyer(buyer)}>
+                                {(allowedCounts[buyer.id] ?? 0) > 0
+                                  ? `Allowed brands · ${allowedCounts[buyer.id]}`
+                                  : 'Allowed brands'}
+                              </ActionButton>
+                            ) : null}
+                            {canManageCatalogue ? (
                               <ActionButton onClick={() => setHiddenBuyer(buyer)}>
                                 Hidden articles
                               </ActionButton>
@@ -333,6 +356,16 @@ function AdminBuyersView() {
         <DiscountManagerModal
           buyer={discountBuyer}
           onClose={() => setDiscountBuyer(null)}
+        />
+      ) : null}
+
+      {allowedBuyer ? (
+        <AllowedBrandsModal
+          buyer={allowedBuyer}
+          onClose={() => {
+            setAllowedBuyer(null)
+            void loadAllowedCounts()
+          }}
         />
       ) : null}
 
@@ -1768,6 +1801,320 @@ function HiddenArticlesModal({
               </PrimaryButton>
             </div>
           </section>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="border-t border-selvedge px-5 py-4 [&_button]:w-full">
+          <GhostButton onClick={onClose} disabled={busy}>
+            Done
+          </GhostButton>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---- ALLOWED BRANDS --------------------------------------------------------
+
+/** Coerce the brixon_list_* jsonb payload into a plain string[] of brands. */
+function toBrandList(data: unknown): string[] {
+  return Array.isArray(data)
+    ? data.filter((x): x is string => typeof x === 'string')
+    : []
+}
+
+/** Turn the allowed-brands RPCs' coded errors into a readable line for the desk. */
+function allowedBrandsErrorMessage(raw: string): string {
+  if (raw.includes('not_admin')) {
+    return 'You do not have permission to manage allowed brands.'
+  }
+  if (raw.includes('buyer_not_found')) {
+    return 'That buyer was not found.'
+  }
+  const unknown = raw.match(/unknown_brand:\s*(.+)/)
+  if (unknown) {
+    return `That brand isn’t in the catalogue: ${unknown[1].trim()}`
+  }
+  return 'Couldn’t save allowed brands. Please try again.'
+}
+
+/**
+ * Per-buyer brand allow-list. When non-empty, the buyer sees only these brands
+ * (new brands stay hidden until added). Loads via brixon_list_buyer_allowed_brands,
+ * saves the whole list via brixon_set_buyer_allowed_brands (both enforce is_admin).
+ * Brand strings are case-sensitive and sent exactly as the catalogue returns them.
+ */
+function AllowedBrandsModal({
+  buyer,
+  onClose,
+}: {
+  buyer: Buyer
+  onClose: () => void
+}) {
+  const [brands, setBrands] = useState<string[]>([])
+  const [selected, setSelected] = useState<string[]>([])
+  const [initial, setInitial] = useState<string[]>([])
+  const [search, setSearch] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [savedMsg, setSavedMsg] = useState<string | null>(null)
+
+  // Load the buyer's current allow-list. Reset on buyer change so a stale
+  // selection can't leak between buyers.
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    setLoadError(null)
+    setSaveError(null)
+    setSavedMsg(null)
+    setSearch('')
+    supabase
+      .rpc('brixon_list_buyer_allowed_brands', { p_buyer_id: buyer.id })
+      .then(({ data, error }) => {
+        if (!active) return
+        if (error) {
+          console.error('brixon_list_buyer_allowed_brands failed', error)
+          setLoadError('Couldn’t load allowed brands. Please try again.')
+          setLoading(false)
+          return
+        }
+        const list = toBrandList(data)
+        setSelected(list)
+        setInitial(list)
+        setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [buyer.id])
+
+  // Brand options from the catalogue facets; fetched once per open.
+  useEffect(() => {
+    let active = true
+    supabase.rpc('brixon_list_article_facets').then(({ data }) => {
+      if (!active) return
+      const row = (data ?? {}) as Partial<ArticleFacets>
+      setBrands(Array.isArray(row.brands) ? row.brands : [])
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Order-independent comparison against the saved baseline.
+  const dirty = useMemo(() => {
+    if (selected.length !== initial.length) return true
+    const base = new Set(initial)
+    return selected.some((b) => !base.has(b))
+  }, [selected, initial])
+
+  const selectedSet = new Set(selected)
+  const q = search.trim().toLowerCase()
+  const filtered = brands.filter((b) => b.toLowerCase().includes(q))
+
+  const toggle = (brand: string) => {
+    if (saving) return
+    setSavedMsg(null)
+    setSelected((prev) =>
+      prev.includes(brand) ? prev.filter((b) => b !== brand) : [...prev, brand],
+    )
+  }
+
+  // Save the whole list. An empty array clears the allow-list (buyer sees all).
+  // The RPC returns the stored list, which becomes the new baseline.
+  const save = async (brandsOverride?: string[]) => {
+    if (saving) return
+    const payload = brandsOverride ?? selected
+    setSaving(true)
+    setSaveError(null)
+    setSavedMsg(null)
+    try {
+      const { data, error } = await supabase.rpc(
+        'brixon_set_buyer_allowed_brands',
+        { p_buyer_id: buyer.id, p_brands: payload },
+      )
+      if (error) throw new Error(error.message)
+      const saved = toBrandList(data)
+      setSelected(saved)
+      setInitial(saved)
+      setSavedMsg(
+        payload.length === 0
+          ? 'Allow-list cleared — this buyer now sees all brands.'
+          : 'Allowed brands saved.',
+      )
+    } catch (err) {
+      console.error('brixon_set_buyer_allowed_brands failed', err)
+      const raw = err instanceof Error ? err.message : String(err)
+      setSaveError(allowedBrandsErrorMessage(raw))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const clearAll = async () => {
+    if (saving) return
+    const ok = window.confirm(
+      'Clear the allow-list? This buyer will then see all brands.',
+    )
+    if (!ok) return
+    await save([])
+  }
+
+  const busy = saving
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
+      <button
+        type="button"
+        aria-label="Close"
+        onClick={() => (busy ? undefined : onClose())}
+        className="absolute inset-0 bg-ink/40"
+      />
+      <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-selvedge bg-paper shadow-xl sm:rounded-2xl">
+        {/* HEADER */}
+        <div className="flex items-center justify-between border-b border-selvedge px-5 py-4">
+          <div>
+            <h2 className="font-fraunces text-lg text-ink">Allowed brands</h2>
+            <div className="mt-0.5 font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              {buyer.party_name ?? 'Buyer'}
+            </div>
+          </div>
+          <IconButton
+            icon={<X size={18} />}
+            ariaLabel="Close"
+            variant="ghost"
+            onClick={onClose}
+            disabled={busy}
+          />
+        </div>
+
+        {/* BODY */}
+        <div className="space-y-6 overflow-y-auto px-5 py-5">
+          <p className="rounded-lg border border-selvedge bg-cloth px-3 py-2 font-grotesk text-xs leading-relaxed text-ink-soft">
+            When set, this buyer sees only these brands. New brands stay hidden
+            until added here. Leave empty to show all brands.
+          </p>
+
+          {loading ? (
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-thread">
+              Loading…
+            </p>
+          ) : loadError ? (
+            <p className="font-grotesk text-sm text-out">{loadError}</p>
+          ) : (
+            <>
+              {/* SELECTED BRANDS */}
+              <section className="space-y-3">
+                <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
+                  Selected brands · {selected.length}
+                </div>
+                {selected.length === 0 ? (
+                  <p className="font-grotesk text-sm text-thread">
+                    No brands selected — this buyer sees all brands.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {selected.map((b) => (
+                      <span
+                        key={b}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-selvedge bg-cloth px-2.5 py-1 font-mono text-xs text-ink"
+                      >
+                        {b}
+                        <button
+                          type="button"
+                          onClick={() => toggle(b)}
+                          disabled={busy}
+                          aria-label={`Remove ${b}`}
+                          className="relative text-thread transition before:absolute before:-inset-2 before:content-[''] hover:text-out disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <X size={13} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {/* ADD BRANDS — searchable multi-select */}
+              <section className="space-y-3 border-t border-selvedge pt-5">
+                <div className="font-mono text-[11px] uppercase tracking-widest text-thread">
+                  Add brands
+                </div>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search brands…"
+                  className="w-full rounded-lg border border-selvedge bg-cloth px-3 py-3 font-mono text-sm text-ink placeholder:text-thread focus:border-indigo focus:outline-none focus:ring-2 focus:ring-indigo/30"
+                />
+                <div className="h-56 overflow-y-auto rounded-lg border border-selvedge">
+                  {filtered.length === 0 ? (
+                    <p className="px-3 py-3 font-grotesk text-sm text-thread">
+                      No brands match.
+                    </p>
+                  ) : (
+                    filtered.map((b) => {
+                      const on = selectedSet.has(b)
+                      return (
+                        <button
+                          key={b}
+                          type="button"
+                          onClick={() => toggle(b)}
+                          disabled={busy}
+                          className={`flex w-full items-center justify-between gap-2 border-b border-selvedge px-3 py-2.5 text-left font-mono text-sm transition last:border-b-0 disabled:cursor-not-allowed disabled:opacity-40 ${
+                            on
+                              ? 'bg-indigo-wash text-ink'
+                              : 'text-ink-soft hover:bg-indigo-wash'
+                          }`}
+                        >
+                          <span className="truncate">{b}</span>
+                          {on ? (
+                            <Check
+                              size={15}
+                              className="flex-shrink-0 text-indigo"
+                            />
+                          ) : null}
+                        </button>
+                      )
+                    })
+                  )}
+                </div>
+              </section>
+
+              {/* SAVE / CLEAR */}
+              <section className="space-y-3 border-t border-selvedge pt-5">
+                {dirty ? (
+                  <p className="font-grotesk text-sm text-thread">
+                    Unsaved changes.
+                  </p>
+                ) : null}
+                {saveError ? (
+                  <p className="font-grotesk text-sm text-out">{saveError}</p>
+                ) : null}
+                {savedMsg && !saveError ? (
+                  <p className="font-grotesk text-sm text-avail">{savedMsg}</p>
+                ) : null}
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void clearAll()}
+                    disabled={busy || (selected.length === 0 && initial.length === 0)}
+                    className="font-mono text-[10px] uppercase tracking-widest text-thread transition hover:text-indigo disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Clear (show all)
+                  </button>
+                  <PrimaryButton
+                    onClick={() => void save()}
+                    disabled={saving || !dirty}
+                  >
+                    {saving ? 'Saving…' : 'Save'}
+                  </PrimaryButton>
+                </div>
+              </section>
+            </>
+          )}
         </div>
 
         {/* ACTIONS */}
