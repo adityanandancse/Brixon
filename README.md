@@ -1,15 +1,12 @@
 <div align="center">
 
-<!-- TODO: add banner image at ./docs/banner.png (1280x640) -->
 <img src="./docs/banner.png" alt="Brixon Italy" width="100%" />
 
 <h1>Brixon Italy</h1>
 
 **A B2B textile trade platform — buyers browse a fabric catalogue and place/track enquiries & orders, while staff run everything from a permissioned admin console. One codebase, shipped as a web app and a native Android app.**
 
-[Live Demo](#) · [Features](#-features) · [Getting Started](#-getting-started) · [Tech Stack](#-tech-stack)
-
-<!-- TODO: confirm/replace the Live Demo link — hosted at https://app.brixonitaly.com -->
+[Live App](https://app.brixonitaly.com) · [Features](#-features) · [Getting Started](#-getting-started) · [Tech Stack](#-tech-stack)
 
 <br/>
 
@@ -33,25 +30,6 @@
 ## About
 
 Brixon Italy is a B2B fabric trade tool. Invited buyers browse a live stock catalogue, build enquiry carts, and either send an enquiry to the sales desk or place a direct order for priced articles; the desk works the other side through a granular, permission-gated admin console (buyers, admins, orders, pricing, discounts, enquiries, catalogue and reports). The same TanStack Start codebase is served as a Cloudflare Workers SSR web app **and** wrapped as a native Android app with Capacitor, so product changes ship by deploying the Worker rather than rebuilding the APK. It's built for textile traders who need a locked-down, invite-only ordering channel where identity and access are enforced on the server, not just hidden in the UI.
-
-## Preview
-
-<!-- TODO: capture these screens and drop them in ./docs as PNG/GIF.
-     Suggested captures:
-       screenshot-1 → /catalogue (buyer stock catalogue with search + scan)
-       screenshot-2 → /article/$id (article detail: add to enquiry / place order)
-       screenshot-3 → /enquiries/$id (buyer enquiry thread + status timeline)
-       screenshot-4 → /admin (staff console home / nav)
-       screenshot-5 → /admin/orders (orders console with hold/reject)
-       screenshot-6 → /admin/pricing (price bands) -->
-
-| Buyer catalogue | Enquiry thread |
-| :-------------: | :------------: |
-| ![Catalogue](./docs/screenshot-1.png) | ![Enquiry](./docs/screenshot-3.png) |
-
-| Admin console | Orders management |
-| :-----------: | :---------------: |
-| ![Admin](./docs/screenshot-4.png) | ![Orders](./docs/screenshot-5.png) |
 
 ## ✨ Features
 
@@ -259,9 +237,7 @@ Released under the **MIT License** — © 2026 Aditya Nandan. See [LICENSE](./LI
 
 **Built by Aditya Nandan**
 
-[GitHub](https://github.com/adityanandancse) · [Portfolio](https://adityanandan-gamma.vercel.app/) · [LinkedIn](#)
-
-<!-- TODO: replace the LinkedIn link above with your profile URL -->
+[GitHub](https://github.com/adityanandancse) · [Portfolio](https://aditya.aditeraction.com) · [LinkedIn](https://www.linkedin.com/in/theadityanandan/)
 
 ⭐ Star this repo if you found it useful
 
