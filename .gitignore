@@ -92,3 +92,9 @@ supabase/.branches/
 *.aab
 android/app/release/
 
+
+# Internal notes
+CLAUDE.md
+AGENTS.md
+GITHUB_ABOUT.md
+
