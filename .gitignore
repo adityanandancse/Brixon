@@ -86,3 +86,9 @@ supabase/.branches/
 *.keystore
 *.jks
 
+
+# Android build artifacts
+*.apk
+*.aab
+android/app/release/
+
