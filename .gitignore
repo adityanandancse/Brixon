@@ -82,3 +82,7 @@ desktop.ini
 # Supabase (local dev artifacts; keep migrations tracked)
 supabase/.temp/
 supabase/.branches/
+# Signing keys (never commit)
+*.keystore
+*.jks
+
